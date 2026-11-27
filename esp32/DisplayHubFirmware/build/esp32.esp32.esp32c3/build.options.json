@@ -1,0 +1,9 @@
+{
+  "additionalFiles": "",
+  "compiler.optimization_flags": "-Os",
+  "customBuildProperties": "",
+  "fqbn": "esp32:esp32:esp32c3:CDCOnBoot=cdc,FlashMode=dio,FlashFreq=40,PartitionScheme=huge_app",
+  "hardwareFolders": "C:\\Users\\OFLIANG\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.11,C:\\Users\\OFLIANG\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.11",
+  "otherLibrariesFolders": "D:\\HuaweiMoveData\\Users\\OFLIANG\\Documents\\Arduino\\libraries",
+  "sketchLocation": "F:\\Project\\Trae\\DisplayHub\\esp32\\DisplayHubFirmware"
+}

@@ -1,0 +1,661 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
+using CodexBridge.Bridge;
+using CodexBridge.Codex;
+using CodexBridge.Models;
+using CodexBridge.Providers;
+using CodexBridge.Scenes;
+using CodexBridge.Services;
+using CodexBridge.Tray;
+using CodexBridge.Views;
+using CodexBridge.Web;
+
+namespace CodexBridge;
+
+public partial class App : System.Windows.Application
+{
+    private const string SingleInstanceMutexName = @"Local\CodexBridge.SingleInstance";
+    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan SuccessLogInterval = TimeSpan.FromMinutes(5);
+
+    private readonly CancellationTokenSource _lifetimeCancellation = new();
+    private Mutex? _singleInstanceMutex;
+    private bool _ownsSingleInstanceMutex;
+    private DiagnosticLogger? _logger;
+    private RefreshCoordinator? _coordinator;
+    private TrayIconService? _tray;
+    private HttpDeviceBridge? _deviceBridge;
+    private BleDeviceBridge? _bleBridge;
+    private SerialDeviceBridge? _serialBridge;
+    private DeviceSettingsStore? _settingsStore;
+    private CredentialStore? _credentials;
+    private BeijingClock? _beijingClock;
+    private SettingsWindow? _settingsWindow;
+    private SceneStore? _scenes;
+    private ScenePusher? _scenePusher;
+    private DeepSeekSceneProvider? _deepSeek;
+    private ClockSceneProvider? _clock;
+    private SystemSceneProvider? _system;
+    private HotkeyService? _hotkeys;
+    private WebControlServer? _web;
+    private bool _eventsWired;
+    private bool _processHandlersWired;
+    private MonitorStatus? _lastStatus;
+    private DateTimeOffset _lastSuccessLogAt = DateTimeOffset.MinValue;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        WireProcessHandlers();
+
+        try
+        {
+            if (StartupRegistration.TryHandleCommand(e.Args))
+            {
+                Shutdown();
+                return;
+            }
+
+            if (CodexStartupRegistration.TryHandleRegistrationCommand(e.Args))
+            {
+                Shutdown();
+                return;
+            }
+
+            _singleInstanceMutex = new Mutex(
+                initiallyOwned: true,
+                SingleInstanceMutexName,
+                out _ownsSingleInstanceMutex);
+            if (!_ownsSingleInstanceMutex)
+            {
+                Shutdown();
+                return;
+            }
+
+            // Show the tray before waiting for Codex: --follow-codex can take
+            // up to 30 seconds, and an invisible process is indistinguishable
+            // from a broken install.
+            ComposeApplication();
+            _tray!.Show();
+            _logger!.Info("app_started", new Dictionary<string, string?> { ["status"] = "starting" });
+
+            try
+            {
+                await _web!.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+            }
+            catch (Exception exception)
+            {
+                TryLogFailure("web_server_failed", exception);
+            }
+
+            if (e.Args.Any(arg => string.Equals(arg, "--settings", StringComparison.OrdinalIgnoreCase)))
+            {
+                OnSettingsRequested(this, EventArgs.Empty);
+            }
+
+            if (CodexStartupRegistration.ShouldFollowCodex(e.Args))
+            {
+                var detected = await CodexStartupRegistration
+                    .WaitForCodexAsync(
+                        _lifetimeCancellation.Token,
+                        TimeSpan.FromSeconds(30))
+                    .ConfigureAwait(true);
+                if (!detected)
+                {
+                    TryLogInfo("codex_start_timeout", "timeout");
+                }
+            }
+
+            await _bleBridge!.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+            await _serialBridge!.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+            await _beijingClock!.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+
+            // Start the cheap local providers first so the screen is useful
+            // immediately; Codex/DeepSeek network refreshes must not block them.
+            await _clock!.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+            await _system!.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+            await _deepSeek!.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+            _scenePusher!.StartHeartbeat();
+
+            await _coordinator!.StartAsync(_lifetimeCancellation.Token)
+                .ConfigureAwait(true);
+            _ = _scenePusher.PushAllAsync(_lifetimeCancellation.Token);
+        }
+        catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
+        {
+            BeginShutdown();
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("quota_refresh_failed", exception);
+            BeginShutdown();
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        TryLogInfo("app_stopped", "stopping");
+        TryCleanupStep(_lifetimeCancellation.Cancel);
+
+        TryWaitFor(_web?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryCleanupStep(() => _hotkeys?.Dispose());
+        TryWaitFor(_deepSeek?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryWaitFor(_clock?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryWaitFor(_system?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryWaitFor(_serialBridge?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryWaitFor(_beijingClock?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryWaitFor(_scenePusher?.DisposeAsync().AsTask(), "shutdown_timeout");
+
+        // Bounded waits: a stuck RPC or BLE stack must not keep the process alive
+        // (and keep the single-instance mutex locked) after the user chose Exit.
+        TryWaitFor(_coordinator?.StopAsync(), "shutdown_timeout");
+        TryCleanupStep(() => _deviceBridge?.Dispose());
+        TryWaitFor(_bleBridge?.DisposeAsync().AsTask(), "shutdown_timeout");
+
+        UnwireEvents();
+        UnwireProcessHandlers();
+        TryCleanupStep(() => _tray?.Dispose());
+        TryCleanupStep(() => _logger?.Dispose());
+        ReleaseSingleInstanceMutex();
+        _lifetimeCancellation.Dispose();
+        base.OnExit(e);
+    }
+
+    private void ComposeApplication()
+    {
+        _logger = new DiagnosticLogger();
+        _settingsStore = new DeviceSettingsStore(logger: _logger);
+        _credentials = new CredentialStore();
+        _beijingClock = new BeijingClock();
+
+        var timeProvider = TimeProvider.System;
+        var quotaReader = new CodexRateLimitClient(
+            LocateCodexExecutable,
+            executablePath => new AppServerProcess(
+                executablePath,
+                ["app-server", "--stdio"],
+                _ => TryLogError("app_server_stderr", new Dictionary<string, string?> { ["status"] = "received" })),
+            (reader, writer) => new JsonLineRpcClient(
+                reader,
+                writer,
+                eventName => TryLogError(
+                    eventName == "rpc_invalid_json" ? eventName : "rpc_invalid_json",
+                    new Dictionary<string, string?> { ["status"] = "discarded" })),
+            timeProvider);
+
+        var uiContext = SynchronizationContext.Current ??
+            new DispatcherSynchronizationContext(Dispatcher);
+        _coordinator = new RefreshCoordinator(
+            quotaReader,
+            timeProvider,
+            synchronizationContext: uiContext);
+        _tray = new TrayIconService(new TrayIconRenderer());
+        _deviceBridge = new HttpDeviceBridge(_settingsStore, _logger);
+        _bleBridge = new BleDeviceBridge(_settingsStore, _logger);
+        _serialBridge = new SerialDeviceBridge(_logger);
+
+        _scenes = new SceneStore();
+        _scenePusher = new ScenePusher(
+            _scenes,
+            _settingsStore,
+            _deviceBridge,
+            _bleBridge,
+            _logger,
+            _serialBridge);
+        _deepSeek = new DeepSeekSceneProvider(_scenes, _logger, _credentials, _beijingClock);
+        _clock = new ClockSceneProvider(_scenes, _beijingClock, _settingsStore);
+        _system = new SystemSceneProvider(_scenes, _logger);
+        _hotkeys = new HotkeyService(_logger);
+        _web = new WebControlServer(
+            _scenes,
+            _logger,
+            ble: _bleBridge,
+            serial: _serialBridge,
+            settings: _settingsStore,
+            credentials: _credentials,
+            pusher: _scenePusher,
+            clock: _clock);
+        _tray.SetScenes(SceneCatalog.All, _scenes.ActiveId);
+
+        WireEvents();
+        _tray.Update(_coordinator.CurrentState);
+    }
+
+    private static string? LocateCodexExecutable()
+    {
+        var knownPaths = new List<string>();
+        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        if (!string.IsNullOrWhiteSpace(appData))
+        {
+            knownPaths.Add(Path.Combine(appData, "npm", "codex.cmd"));
+        }
+
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (!string.IsNullOrWhiteSpace(localAppData))
+        {
+            knownPaths.Add(Path.Combine(localAppData, "Programs", "codex", "codex.exe"));
+            AddDesktopCodexDirectories(knownPaths, localAppData);
+        }
+
+        return CodexExecutableLocator.Find(null, knownPaths) ??
+            CodexExecutableLocator.Find(Environment.GetEnvironmentVariable("PATH"), []);
+    }
+
+    private static void AddDesktopCodexDirectories(
+        ICollection<string> knownPaths,
+        string localAppData)
+    {
+        var desktopBinRoot = Path.Combine(localAppData, "OpenAI", "Codex", "bin");
+        try
+        {
+            foreach (var directory in Directory.GetDirectories(desktopBinRoot)
+                         .OrderByDescending(Directory.GetLastWriteTimeUtc))
+            {
+                knownPaths.Add(directory);
+            }
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+        }
+    }
+
+    private void WireEvents()
+    {
+        _coordinator!.StateChanged += OnStateChanged;
+        if (_bleBridge is not null)
+        {
+            _bleBridge.ConnectionChanged += OnBleConnectionChanged;
+        }
+        _tray!.RefreshRequested += OnRefreshRequested;
+        _tray.WebRequested += OnWebRequested;
+        _tray.SettingsRequested += OnSettingsRequested;
+        _tray.ExitRequested += OnExitRequested;
+        _tray.SceneSelected += OnSceneSelected;
+        _bleBridge!.DeviceSceneChanged += OnDeviceSceneChanged;
+        _serialBridge!.DeviceSceneChanged += OnDeviceSceneChanged;
+        if (_hotkeys is not null)
+        {
+            _hotkeys.Pressed += OnHotkeyPressed;
+        }
+        if (_scenes is not null)
+        {
+            _scenes.ActiveChanged += OnActiveSceneChanged;
+        }
+        _eventsWired = true;
+    }
+
+    private void UnwireEvents()
+    {
+        if (!_eventsWired)
+        {
+            return;
+        }
+
+        if (_coordinator is not null)
+        {
+            _coordinator.StateChanged -= OnStateChanged;
+        }
+
+        if (_bleBridge is not null)
+        {
+            _bleBridge.ConnectionChanged -= OnBleConnectionChanged;
+        }
+
+        if (_tray is not null)
+        {
+            _tray.RefreshRequested -= OnRefreshRequested;
+            _tray.WebRequested -= OnWebRequested;
+            _tray.SettingsRequested -= OnSettingsRequested;
+            _tray.ExitRequested -= OnExitRequested;
+            _tray.SceneSelected -= OnSceneSelected;
+        }
+
+        if (_hotkeys is not null)
+        {
+            _hotkeys.Pressed -= OnHotkeyPressed;
+        }
+
+        if (_bleBridge is not null)
+        {
+            _bleBridge.DeviceSceneChanged -= OnDeviceSceneChanged;
+        }
+
+        if (_serialBridge is not null)
+        {
+            _serialBridge.DeviceSceneChanged -= OnDeviceSceneChanged;
+        }
+
+        if (_scenes is not null)
+        {
+            _scenes.ActiveChanged -= OnActiveSceneChanged;
+        }
+
+        _eventsWired = false;
+    }
+
+    private void WireProcessHandlers()
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+        _processHandlersWired = true;
+    }
+
+    private void UnwireProcessHandlers()
+    {
+        if (!_processHandlersWired)
+        {
+            return;
+        }
+
+        DispatcherUnhandledException -= OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
+        _processHandlersWired = false;
+    }
+
+    private void OnStateChanged(object? sender, MonitorState state)
+    {
+        try
+        {
+            _tray?.Update(state);
+            LogStateTransition(state);
+
+            if (state.Status != MonitorStatus.Starting)
+            {
+                _scenes?.Update(CodexSceneFactory.From(state));
+            }
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("event_handler_failed", exception);
+        }
+    }
+
+    private void OnBleConnectionChanged(object? sender, BleConnectionState state)
+    {
+        // BLE events are raised from a NimBLE thread; NotifyIcon and the rest of
+        // the tray surface must stay on the UI thread.
+        if (!Dispatcher.CheckAccess())
+        {
+            _ = Dispatcher.BeginInvoke(new Action(() => OnBleConnectionChanged(sender, state)));
+            return;
+        }
+
+        try
+        {
+            _tray?.UpdateBleStatus(state);
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("event_handler_failed", exception);
+        }
+    }
+
+    private async void OnRefreshRequested(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _coordinator!.RefreshAsync(_lifetimeCancellation.Token)
+                .ConfigureAwait(true);
+            if (_deepSeek is not null)
+            {
+                await _deepSeek.RefreshAsync(_lifetimeCancellation.Token)
+                    .ConfigureAwait(true);
+            }
+            _clock?.Update();
+        }
+        catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
+        {
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("quota_refresh_failed", exception);
+        }
+    }
+
+    private void OnSceneSelected(object? sender, string id) => _scenes?.Activate(id);
+
+    private async void OnWebRequested(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (_web is null)
+            {
+                return;
+            }
+
+            if (!_web.IsRunning)
+            {
+                await _web.StartAsync(_lifetimeCancellation.Token).ConfigureAwait(true);
+            }
+
+            Process.Start(new ProcessStartInfo(_web.LanUrl) { UseShellExecute = true });
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("web_server_failed", exception);
+        }
+    }
+
+    private void OnDeviceSceneChanged(object? sender, string id)
+    {
+        if (_scenes?.ApplyDeviceActive(id) != true)
+        {
+            return;
+        }
+
+        if (!Dispatcher.CheckAccess())
+        {
+            _ = Dispatcher.BeginInvoke(new Action(() => _tray?.SetActiveScene(id)));
+            return;
+        }
+
+        _tray?.SetActiveScene(id);
+    }
+
+    private void OnHotkeyPressed(object? sender, int index)
+    {
+        if (index >= 0 && index < SceneCatalog.All.Count)
+        {
+            _scenes?.Activate(SceneCatalog.All[index].Id);
+        }
+    }
+
+    private void OnActiveSceneChanged(object? sender, string id)
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            _ = Dispatcher.BeginInvoke(new Action(() => _tray?.SetActiveScene(id)));
+            return;
+        }
+
+        _tray?.SetActiveScene(id);
+    }
+
+    private void OnSettingsRequested(object? sender, EventArgs e)
+    {
+        if (_settingsWindow is null || !_settingsWindow.IsLoaded)
+        {
+            _settingsWindow = new SettingsWindow(
+                _settingsStore!,
+                _deviceBridge!,
+                _bleBridge!,
+                _coordinator!,
+                _scenePusher!,
+                _web!,
+                _serialBridge!,
+                _credentials!,
+                _deepSeek!,
+                _clock!,
+                _lifetimeCancellation.Token);
+        }
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
+    }
+
+    private void OnExitRequested(object? sender, EventArgs e) => BeginShutdown();
+
+    private void BeginShutdown()
+    {
+        Shutdown();
+    }
+
+    private void OnDispatcherUnhandledException(
+        object sender,
+        DispatcherUnhandledExceptionEventArgs e)
+    {
+        TryLogFailure("unhandled_exception", e.Exception);
+        // A tray utility should report and keep running rather than vanish.
+        e.Handled = true;
+    }
+
+    private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception exception)
+        {
+            TryLogFailure("unhandled_exception", exception);
+        }
+    }
+
+    private void LogStateTransition(MonitorState state)
+    {
+        if (_lastStatus != state.Status)
+        {
+            _lastStatus = state.Status;
+            switch (state.Status)
+            {
+                case MonitorStatus.NotInstalled:
+                    TryLogInfo("codex_not_found", "not_installed");
+                    break;
+                case MonitorStatus.SignedOut:
+                    TryLogInfo("codex_signed_out", "signed_out");
+                    break;
+                case MonitorStatus.Stale:
+                    TryLogError("quota_refresh_failed", new Dictionary<string, string?>
+                    {
+                        ["status"] = "stale"
+                    });
+                    break;
+                case MonitorStatus.Error:
+                    TryLogError("quota_refresh_failed", new Dictionary<string, string?>
+                    {
+                        ["status"] = "error"
+                    });
+                    break;
+                case MonitorStatus.Online:
+                    _lastSuccessLogAt = DateTimeOffset.UtcNow;
+                    TryLogInfo("quota_refresh_succeeded", "online");
+                    break;
+            }
+        }
+
+        if (state.Status == MonitorStatus.Online &&
+            DateTimeOffset.UtcNow - _lastSuccessLogAt >= SuccessLogInterval)
+        {
+            _lastSuccessLogAt = DateTimeOffset.UtcNow;
+            TryLogInfo("quota_refresh_succeeded", "online");
+        }
+    }
+
+    private void TryLogInfo(string eventName, string status) =>
+        TryLog(eventName, status, isError: false);
+
+    private void TryLogError(string eventName, string status) =>
+        TryLog(eventName, status, isError: true);
+
+    private void TryLog(string eventName, string status, bool isError)
+    {
+        try
+        {
+            var fields = new Dictionary<string, string?> { ["status"] = status };
+            if (isError)
+            {
+                _logger?.Error(eventName, fields);
+            }
+            else
+            {
+                _logger?.Info(eventName, fields);
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private void TryLogError(
+        string eventName,
+        IReadOnlyDictionary<string, string?>? fields = null)
+    {
+        try
+        {
+            _logger?.Error(eventName, fields);
+        }
+        catch
+        {
+        }
+    }
+
+    private void TryLogFailure(string eventName, Exception exception) =>
+        TryLogError(eventName, new Dictionary<string, string?>
+        {
+            ["exceptionType"] = exception.GetType().Name
+        });
+
+    private void TryCleanupStep(Action action, string eventName = "shutdown_step_failed")
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure(eventName, exception);
+        }
+    }
+
+    private void TryWaitFor(Task? task, string eventName)
+    {
+        if (task is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!task.Wait(ShutdownTimeout))
+            {
+                TryLogError(eventName, new Dictionary<string, string?>
+                {
+                    ["status"] = "timeout"
+                });
+            }
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure(eventName, exception);
+        }
+    }
+
+    private void ReleaseSingleInstanceMutex()
+    {
+        if (_ownsSingleInstanceMutex)
+        {
+            try
+            {
+                _singleInstanceMutex?.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+            }
+        }
+
+        _ownsSingleInstanceMutex = false;
+        _singleInstanceMutex?.Dispose();
+        _singleInstanceMutex = null;
+    }
+}

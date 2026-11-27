@@ -1,0 +1,290 @@
+<Window x:Class="CodexBridge.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DisplayHub 设置"
+        Icon="/Assets/EchoMelonCod.png"
+        Width="420"
+        Height="900"
+        MinWidth="380"
+        MinHeight="520"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="#F8FAFC"
+        FontFamily="Segoe UI Variable Display, Segoe UI"
+        Foreground="#0F172A">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+    <Grid Margin="24,18,24,18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0"
+                Padding="10,7"
+                CornerRadius="10">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Offset="0" Color="#075FEA" />
+                    <GradientStop Offset="1" Color="#08C2E8" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <StackPanel Orientation="Horizontal">
+                <Image Width="36"
+                       Height="36"
+                       Source="/Assets/EchoMelonCod.png"
+                       Stretch="Uniform" />
+                <StackPanel Margin="8,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Foreground="White"
+                               FontSize="17"
+                               FontWeight="SemiBold"
+                               Text="DisplayHub" />
+                    <TextBlock Foreground="#DFF7FF"
+                               FontSize="11"
+                               Text="ESP32 屏幕内容切换" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Grid.Row="1"
+                   Margin="0,4,0,0"
+                   Foreground="#475569"
+                   FontSize="12"
+                   Text="USB 连接时自动走串口（最稳定）；无线时走 BLE；填 IP 后 HTTP 兜底。" />
+
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+            <TextBlock FontSize="13"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,6"
+                       Text="ESP32 IP 地址（BLE 模式可留空）" />
+            <TextBox x:Name="IpTextBox"
+                     Height="32"
+                     Padding="8,4"
+                     VerticalContentAlignment="Center"
+                     FontSize="14"
+                     Background="White"
+                     BorderBrush="#CBD5E1"
+                     BorderThickness="1" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="3" Margin="0,12,0,0">
+            <TextBlock FontSize="13"
+                       FontWeight="SemiBold"
+                       Margin="0,0,0,6"
+                       Text="传输方式"/>
+            <ComboBox x:Name="TransportCombo" Height="32" FontSize="14">
+                <ComboBoxItem Content="自动（USB 串口优先，其次 BLE / HTTP）"/>
+                <ComboBoxItem Content="仅 HTTP"/>
+                <ComboBoxItem Content="仅 BLE 蓝牙"/>
+            </ComboBox>
+        </StackPanel>
+
+        <CheckBox x:Name="AutoPushCheckBox"
+                 Grid.Row="4"
+                 Margin="0,12,0,0"
+                 Content="自动推送（每次刷新额度时同步到 ESP32）"
+                 IsChecked="True" />
+
+        <CheckBox x:Name="StartWithWindowsCheckBox"
+                 Grid.Row="5"
+                 Margin="0,10,0,0"
+                 Content="开机自启动（Windows 登录后自动运行 DisplayHub）" />
+
+        <StackPanel Grid.Row="6" Margin="0,10,0,0">
+            <TextBlock FontSize="13"
+                       FontWeight="SemiBold"
+                       Text="屏幕方向 / 镜像（为全息效果预留）" />
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <ComboBox x:Name="RotationCombo" Width="104" Height="30" FontSize="13">
+                    <ComboBoxItem Content="0°" />
+                    <ComboBoxItem Content="90°" />
+                    <ComboBoxItem Content="180°" />
+                    <ComboBoxItem Content="270°" />
+                </ComboBox>
+                <CheckBox x:Name="MirrorXCheckBox"
+                          Margin="14,0,0,0"
+                          VerticalAlignment="Center"
+                          Content="水平镜像" />
+                <CheckBox x:Name="MirrorYCheckBox"
+                          Margin="14,0,0,0"
+                          VerticalAlignment="Center"
+                          Content="垂直镜像" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock VerticalAlignment="Center" FontSize="13" Text="风格" />
+                <ComboBox x:Name="ThemeCombo" Width="110" Height="30" Margin="8,0,0,0" FontSize="13">
+                    <ComboBoxItem Content="浅色" />
+                    <ComboBoxItem Content="纯黑" />
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock VerticalAlignment="Center" FontSize="13" Text="时钟样式" />
+                <ComboBox x:Name="ClockModeCombo" Width="150" Height="30" Margin="8,0,0,0" FontSize="13">
+                    <ComboBoxItem Content="科技数字（含秒）" />
+                    <ComboBoxItem Content="翻牌时钟（时/分）" />
+                    <ComboBoxItem Content="机械表盘（指针）" />
+                </ComboBox>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="7" Margin="0,10,0,0">
+            <TextBlock FontSize="13"
+                       FontWeight="SemiBold"
+                       Text="DeepSeek 账号（每台电脑独立）" />
+            <ComboBox x:Name="DeepSeekSourceCombo" Height="30" Margin="0,6,0,0" FontSize="13">
+                <ComboBoxItem Content="不获取余额" />
+                <ComboBoxItem Content="使用我输入的 API Key" />
+                <ComboBoxItem Content="使用环境变量 DEEPSEEK_API_KEY" />
+                <ComboBoxItem Content="仅本机迁移：DeepSeekCost 旧配置" />
+            </ComboBox>
+            <PasswordBox x:Name="DeepSeekKeyBox"
+                         Height="30"
+                         Margin="0,6,0,0"
+                         Padding="6,2"
+                         FontSize="13"
+                         PasswordChar="●" />
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <Button Width="100" Height="30" Content="保存 Key" Click="OnSaveCredentialsClick" />
+                <Button Width="70" Height="30" Margin="8,0,0,0" Content="清除" Click="OnClearCredentialsClick" />
+                <Button Width="100" Height="30" Margin="8,0,0,0" Content="测试余额" Click="OnTestDeepSeekClick" />
+            </StackPanel>
+            <TextBlock x:Name="DeepSeekCredentialStatus"
+                       Margin="0,4,0,0"
+                       Foreground="#64748B"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="未配置" />
+            <TextBlock Margin="0,8,0,0"
+                       Foreground="#64748B"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="ChatGPT / Codex：读取本机 Codex 的 ChatGPT 登录状态；API Key 不能读取 Codex 套餐额度。" />
+            <TextBlock x:Name="CodexAccountStatus"
+                       Margin="0,4,0,0"
+                       Foreground="#475569"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="Codex：检查中" />
+            <Button Width="140"
+                    Height="30"
+                    Margin="0,6,0,0"
+                    HorizontalAlignment="Left"
+                    Content="打开 Codex 登录"
+                    Click="OnCodexLoginClick" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="8" Margin="0,10,0,0">
+            <TextBlock FontSize="13"
+                       FontWeight="SemiBold"
+                       Text="固件烧录（空白 ESP32-C3）" />
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <ComboBox x:Name="FlashPortCombo" Width="110" Height="30" FontSize="13" />
+                <Button Width="80" Height="30" Margin="8,0,0,0" Content="刷新端口" Click="OnRefreshPortsClick" />
+                <Button x:Name="FlashButton" Width="100" Height="30" Margin="8,0,0,0" Content="烧录固件" Click="OnFlashClick" />
+            </StackPanel>
+            <TextBlock x:Name="FlashStatusText"
+                       Margin="0,4,0,0"
+                       Foreground="#64748B"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="把空白板插到 USB，选择 COM 口后烧录。" />
+            <TextBox x:Name="FlashLogText"
+                     Height="76"
+                     Margin="0,4,0,0"
+                     Padding="4"
+                     FontFamily="Consolas"
+                     FontSize="10"
+                     IsReadOnly="True"
+                     TextWrapping="NoWrap"
+                     VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Auto" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="9" Margin="0,10,0,0">
+            <TextBlock FontSize="13"
+                       FontWeight="SemiBold"
+                       Text="手机 / 浏览器控制网页" />
+            <TextBlock x:Name="WebUrlText"
+                       Margin="0,4,0,0"
+                       Foreground="#2563EB"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       Text="http://127.0.0.1:5090" />
+            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                <Button x:Name="OpenWebButton"
+                        Width="140"
+                        Height="30"
+                        Click="OnOpenWebClick"
+                        Content="打开控制网页" />
+                <Button Margin="8,0,0,0"
+                        Width="100"
+                        Height="30"
+                        Click="OnRefreshQrClick"
+                        Content="刷新二维码" />
+            </StackPanel>
+            <Image x:Name="QrImage"
+                   Width="128"
+                   Height="128"
+                   Margin="0,8,0,0"
+                   HorizontalAlignment="Left"
+                   Stretch="Uniform" />
+            <TextBlock x:Name="WebHintText"
+                       Margin="0,4,0,0"
+                       Foreground="#64748B"
+                       FontSize="11"
+                       TextWrapping="Wrap"
+                       Text="手机与电脑需在同一局域网；首次可能需要在 Windows 防火墙中放行。" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="10" Margin="0,12,0,0">
+            <TextBlock x:Name="BleStatusText"
+                       Foreground="#475569"
+                       FontSize="12"
+                       Text="BLE：未启动"
+                       TextWrapping="Wrap" />
+            <TextBlock x:Name="TestResultText"
+                       Margin="0,4,0,0"
+                       Foreground="#475569"
+                       FontSize="12"
+                       TextWrapping="Wrap" />
+        </StackPanel>
+
+        <Grid Grid.Row="12" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0"
+                    Margin="0,0,6,0"
+                    Height="32"
+                    Click="OnTestClick"
+                    Content="测试连接" />
+            <Button Grid.Column="1"
+                    Margin="6,0,6,0"
+                    Height="32"
+                    Click="OnPushNowClick"
+                    Content="立即推送" />
+            <Button Grid.Column="2"
+                    Margin="6,0,0,0"
+                    Height="32"
+                    Click="OnSaveClick"
+                    Background="#2563EB"
+                    Foreground="White"
+                    FontWeight="SemiBold"
+                    Content="保存设置" />
+        </Grid>
+    </Grid>
+    </ScrollViewer>
+</Window>
