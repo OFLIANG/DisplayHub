@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DisplayHub｜把 AI 额度和北京时间做进一块小屏</title>
+</head>
+<body style="margin:0;padding:0;background:#f3f7fa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;color:#182230;">
+<section style="max-width:677px;margin:0 auto;padding:22px 18px 40px;box-sizing:border-box;">
+
+  <p style="margin:0 0 10px;font-size:12px;letter-spacing:2px;color:#10b981;font-weight:700;">DISPLAYHUB · OPEN SOURCE</p>
+
+  <h1 style="margin:0 0 14px;font-size:27px;line-height:1.45;color:#0f172a;letter-spacing:1px;">把 AI 额度和北京时间<br>做进一块 240×240 的小屏</h1>
+
+  <p style="margin:0 0 20px;font-size:14px;line-height:1.8;color:#64748b;">Codex 配额 · DeepSeek 费用 · 北京时间 · 电脑状态<br>用托盘、快捷键、网页或手机随时切换。</p>
+
+  <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/wechat/cover.png" style="width:100%;display:block;border-radius:14px;margin:0 0 26px;" alt="DisplayHub 封面">
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">最近把手上的一块 ESP32-C3 和 240×240 的 ST7789 小屏，做成了一台桌面信息屏。</p>
+
+  <p style="margin:0 0 22px;font-size:16px;line-height:1.9;">它不只是一个时钟。它把我每天最关心的几件事，压缩进了一块比手掌还小的屏幕：</p>
+
+  <section style="background:#0b1220;border-radius:14px;padding:18px 18px 14px;margin:0 0 28px;">
+    <p style="margin:0 0 8px;font-size:14px;line-height:1.9;color:#86efac;">▸ Codex 的 5 小时 / 周配额</p>
+    <p style="margin:0 0 8px;font-size:14px;line-height:1.9;color:#86efac;">▸ DeepSeek 余额、今日和累计费用</p>
+    <p style="margin:0 0 8px;font-size:14px;line-height:1.9;color:#86efac;">▸ 严格按北京时间走的时钟</p>
+    <p style="margin:0;font-size:14px;line-height:1.9;color:#86efac;">▸ 电脑 CPU / 内存 / 网络状态</p>
+  </section>
+
+  <p style="margin:0 0 12px;font-size:16px;line-height:1.9;">先看一个实际切换效果：左边是网页控制页，右边是屏幕同步切换。</p>
+
+  <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/scene-switch.gif" style="width:100%;display:block;border-radius:14px;border:1px solid #dbe7ef;margin:0 0 8px;" alt="网页点击，硬件同步切换">
+
+  <p style="margin:0 0 30px;font-size:12px;line-height:1.7;color:#94a3b8;text-align:center;">网页点击 → 硬件同步切换</p>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 12px;">
+    <tr>
+      <td style="width:38px;vertical-align:top;padding-top:2px;">
+        <span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;background:#10b981;color:#fff;font-size:13px;font-weight:700;">01</span>
+      </td>
+      <td style="vertical-align:top;">
+        <h2 style="margin:0;font-size:21px;line-height:1.5;color:#0f172a;">为什么要做这块屏</h2>
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">我每天会在几个 AI 工具之间切换。Codex 的额度、DeepSeek 的余额、电脑负载，散落在不同窗口里。</p>
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">市面上有现成的桌面副屏，但大多只是“再显示一个窗口”。我想要的是：<strong style="color:#0f766e;">不用切窗口，抬头就能看到今天还剩多少额度。</strong></p>
+
+  <p style="margin:0 0 26px;font-size:16px;line-height:1.9;">于是用一块闲置的 ESP32-C3、一块 240×240 的 ST7789，加上一个 Windows 托盘程序，慢慢把 DisplayHub 做了出来。</p>
+
+  <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/hardware-scenes.png" style="width:100%;display:block;border-radius:14px;border:1px solid #dbe7ef;margin:0 0 8px;" alt="四种场景">
+
+  <p style="margin:0 0 30px;font-size:12px;line-height:1.7;color:#94a3b8;text-align:center;">四块屏幕：时钟 / 电脑状态 / DeepSeek / Codex</p>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 12px;">
+    <tr>
+      <td style="width:38px;vertical-align:top;padding-top:2px;">
+        <span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;background:#0ea5e9;color:#fff;font-size:13px;font-weight:700;">02</span>
+      </td>
+      <td style="vertical-align:top;">
+        <h2 style="margin:0;font-size:21px;line-height:1.5;color:#0f172a;">一台屏幕，四种身份</h2>
+      </td>
+    </tr>
+  </table>
+
+  <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin:0 0 12px;">
+    <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0f766e;">01 · 时钟 / 日期</p>
+    <p style="margin:0;font-size:14px;line-height:1.8;color:#64748b;">固定 UTC+8，SNTP 校时，显示秒、日期和星期。不是跟随电脑本地时区。</p>
+  </section>
+
+  <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin:0 0 12px;">
+    <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0f766e;">02 · 电脑状态</p>
+    <p style="margin:0;font-size:14px;line-height:1.8;color:#64748b;">CPU、内存、实时网络速率，每秒采样，局部刷新。</p>
+  </section>
+
+  <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin:0 0 12px;">
+    <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0f766e;">03 · DeepSeek 费用</p>
+    <p style="margin:0;font-size:14px;line-height:1.8;color:#64748b;">官方余额 + 本机 DSH 用量折算的今日/累计；顶部还有峰谷时段提醒。</p>
+  </section>
+
+  <section style="background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin:0 0 28px;">
+    <p style="margin:0 0 6px;font-size:15px;font-weight:700;color:#0f766e;">04 · Codex 配额</p>
+    <p style="margin:0;font-size:14px;line-height:1.8;color:#64748b;">通过本机 Codex app-server 读取 5 小时 / 周窗口，使用你自己的 ChatGPT 登录态。</p>
+  </section>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 12px;">
+    <tr>
+      <td style="width:38px;vertical-align:top;padding-top:2px;">
+        <span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;background:#8b5cf6;color:#fff;font-size:13px;font-weight:700;">03</span>
+      </td>
+      <td style="vertical-align:top;">
+        <h2 style="margin:0;font-size:21px;line-height:1.5;color:#0f172a;">三种时钟，不只是“看时间”</h2>
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 16px;font-size:16px;line-height:1.9;">时钟做成了三种完全不同的视觉：</p>
+
+  <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/clock-modes.gif" style="width:100%;display:block;border-radius:14px;border:1px solid #dbe7ef;margin:0 0 14px;" alt="三种时钟样式">
+
+  <p style="margin:0 0 8px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">科技数字</strong>：HH:mm + 秒数徽章 + 日期 + 星期，偏仪表盘风格。</p>
+  <p style="margin:0 0 8px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">翻牌时钟</strong>：四张翻牌卡片，只显示时和分，没有秒，安静。</p>
+  <p style="margin:0 0 24px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">机械表盘</strong>：时针、分针、秒针，无数字时间，保留日期和星期。</p>
+
+  <p style="margin:0 0 12px;font-size:16px;line-height:1.9;">三种样式都能在托盘设置或网页里切换，所有模式都保留日期、星期信息。</p>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 12px;">
+    <tr>
+      <td style="width:38px;vertical-align:top;padding-top:2px;">
+        <span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;background:#f59e0b;color:#fff;font-size:13px;font-weight:700;">04</span>
+      </td>
+      <td style="vertical-align:top;">
+        <h2 style="margin:0;font-size:21px;line-height:1.5;color:#0f172a;">DeepSeek 峰谷，直接写在屏幕顶部</h2>
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">DeepSeek 的 API 价格分高峰和低谷。我在 DeepSeek 页面顶部加了一条醒目的横幅：</p>
+
+  <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/peak-banner.gif" style="width:100%;display:block;border-radius:14px;border:1px solid #dbe7ef;margin:0 0 14px;" alt="DeepSeek 峰谷提醒">
+
+  <p style="margin:0 0 8px;font-size:15px;line-height:1.9;color:#b45309;">PEAK 09:00–12:00 / 14:00–18:00（工作日）</p>
+  <p style="margin:0 0 22px;font-size:15px;line-height:1.9;color:#047857;">OFF 其余时段 · 周末 ALL DAY</p>
+
+  <p style="margin:0 0 28px;font-size:16px;line-height:1.9;">高峰用琥珀色，低谷用绿色，提示里带当前时段的起止时间。时间全部按北京时间判断。</p>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 12px;">
+    <tr>
+      <td style="width:38px;vertical-align:top;padding-top:2px;">
+        <span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;background:#06b6d4;color:#fff;font-size:13px;font-weight:700;">05</span>
+      </td>
+      <td style="vertical-align:top;">
+        <h2 style="margin:0;font-size:21px;line-height:1.5;color:#0f172a;">不是“只能看”，而是随手可切</h2>
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">切换场景有四种方式：</p>
+
+  <section style="background:#0b1220;border-radius:14px;padding:16px 18px;margin:0 0 16px;">
+    <p style="margin:0 0 8px;font-size:14px;line-height:1.9;color:#bae6fd;">① 托盘菜单 ② 全局快捷键 Ctrl+Alt+1~4</p>
+    <p style="margin:0;font-size:14px;line-height:1.9;color:#bae6fd;">③ 网页 / 手机 ④ 板载 BOOT 键</p>
+  </section>
+
+  <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/web-control.png" style="width:100%;display:block;border-radius:14px;border:1px solid #dbe7ef;margin:0 0 8px;" alt="网页控制页">
+
+  <p style="margin:0 0 22px;font-size:12px;line-height:1.7;color:#94a3b8;text-align:center;">网页控制：切场景、旋转、镜像、主题、时钟样式</p>
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">手机和电脑连同一个 Wi-Fi，扫描设置里的二维码就能打开同一页面。点卡片，屏幕立刻切换；按板子 BOOT，网页也会同步。</p>
+
+  <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/settings.png" style="width:76%;display:block;border-radius:14px;border:1px solid #dbe7ef;margin:0 auto 8px;" alt="设置窗口">
+
+  <p style="margin:0 0 28px;font-size:12px;line-height:1.7;color:#94a3b8;text-align:center;">Windows 托盘设置：账号、网页二维码、固件烧录</p>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 12px;">
+    <tr>
+      <td style="width:38px;vertical-align:top;padding-top:2px;">
+        <span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;background:#ef4444;color:#fff;font-size:13px;font-weight:700;">06</span>
+      </td>
+      <td style="vertical-align:top;">
+        <h2 style="margin:0;font-size:21px;line-height:1.5;color:#0f172a;">几个做起来不显眼、用起来很关键的细节</h2>
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 8px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">局部刷新。</strong>四个场景都不是整屏重绘：秒数只刷徽章，表盘只擦指针，翻牌只刷数字卡片，CPU/余额只刷对应区域。</p>
+
+  <p style="margin:0 0 8px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">三通道。</strong>USB 串口优先，BLE 次之，HTTP 兜底；串口断开后会自动重连。</p>
+
+  <p style="margin:0 0 8px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">每用户独立 Key。</strong>软件不内置任何人的 API Key；DeepSeek Key 用 Windows DPAPI 加密，只留在本机。</p>
+
+  <p style="margin:0 0 8px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">一键烧录。</strong>设置里内置 esptool 和固件，空白 ESP32-C3 插上 USB 就能烧，不用装 Arduino/PlatformIO。</p>
+
+  <p style="margin:0 0 28px;font-size:15px;line-height:1.9;"><strong style="color:#0f766e;">开源。</strong>客户端 .NET 8，固件 Arduino，协议简单，欢迎自己改场景和布局。</p>
+
+  <section style="background:linear-gradient(135deg,#0b1220,#0f2b3a);border-radius:16px;padding:22px 20px;margin:0 0 30px;">
+    <p style="margin:0 0 10px;font-size:12px;letter-spacing:2px;color:#67e8f9;font-weight:700;">OPEN SOURCE · v0.2.0</p>
+    <p style="margin:0 0 8px;font-size:20px;font-weight:700;line-height:1.6;color:#e8fff4;">DisplayHub 已经开源</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.9;color:#a7c7c0;">Windows 单文件程序 + Arduino 固件 + 内置烧录工具，下载即用。</p>
+    <p style="margin:0;font-size:14px;line-height:1.9;color:#86efac;">GitHub：github.com/OFLIANG/DisplayHub</p>
+  </section>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 12px;">
+    <tr>
+      <td style="width:38px;vertical-align:top;padding-top:2px;">
+        <span style="display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:9px;background:#111827;color:#fff;font-size:13px;font-weight:700;">07</span>
+      </td>
+      <td style="vertical-align:top;">
+        <h2 style="margin:0;font-size:21px;line-height:1.5;color:#0f172a;">实拍演示 & 硬件购买</h2>
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">更直观的实拍演示，发在我的抖音：</p>
+
+  <a href="https://v.douyin.com/c8o5yQy9jws/" style="display:block;text-decoration:none;">
+    <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/douyin-demo-card.png" style="width:100%;display:block;border-radius:14px;border:1px solid #dbe7ef;margin:0 0 8px;" alt="点击观看抖音实拍演示">
+  </a>
+
+  <p style="margin:0 0 20px;font-size:13px;line-height:1.7;color:#64748b;text-align:center;">点击卡片，打开抖音观看完整实拍视频</p>
+
+  <p style="margin:0 0 14px;font-size:16px;line-height:1.9;">需要购买已组装好的硬件、屏幕或定制外壳，可以访问我的个人网站，联系方式都在里面。</p>
+
+  <table style="width:100%;border-collapse:collapse;margin:0 0 10px;">
+    <tr>
+      <td style="width:50%;text-align:center;padding:8px;">
+        <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/leongbro-qr.png" style="width:150px;display:block;margin:0 auto 8px;" alt="个人网站二维码">
+        <p style="margin:0;font-size:12px;line-height:1.7;color:#64748b;">个人网站 / 联系方式</p>
+      </td>
+      <td style="width:50%;text-align:center;padding:8px;">
+        <img src="https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/douyin-video-qr.png" style="width:150px;display:block;margin:0 auto 8px;" alt="抖音视频二维码">
+        <p style="margin:0;font-size:12px;line-height:1.7;color:#64748b;">抖音实拍演示</p>
+      </td>
+    </tr>
+  </table>
+
+  <p style="margin:0 0 8px;font-size:13px;line-height:1.8;color:#64748b;text-align:center;">个人网站：idcard.leongbro.top</p>
+  <p style="margin:0 0 30px;font-size:13px;line-height:1.8;color:#64748b;text-align:center;">抖音：太阳打哪边来呢 · 最新实拍</p>
+
+  <section style="border-top:1px solid #dbe7ef;padding-top:22px;text-align:center;">
+    <p style="margin:0 0 10px;font-size:15px;line-height:1.9;color:#334155;">如果这块小屏对你有启发，</p>
+    <p style="margin:0 0 10px;font-size:15px;line-height:1.9;color:#334155;">欢迎点个 <strong style="color:#10b981;">在看</strong>，或转发给喜欢折腾硬件的朋友。</p>
+    <p style="margin:0 0 18px;font-size:13px;line-height:1.8;color:#94a3b8;">DisplayHub · Codex × DeepSeek × ESP32</p>
+    <p style="margin:0;font-size:11px;line-height:1.7;color:#b6c2cf;">硬件画面按固件字体/坐标渲染，实拍视频请点击抖音卡片观看。</p>
+  </section>
+
+</section>
+</body>
+</html>

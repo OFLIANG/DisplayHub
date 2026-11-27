@@ -1,0 +1,44 @@
+# DisplayHub 公众号文章
+
+## 文件
+
+- `displayhub-wechat.html`：本地预览版，图片使用 `images/` 相对路径
+- `displayhub-wechat-cdn.html`：公众号导入版，图片使用 jsDelivr CDN
+- `cover.png`：公众号封面（1080×460，2.35:1）
+- `images/`：文章所有配图
+
+## 推荐使用流程
+
+1. 先把仓库推送到 GitHub（默认分支为 `master`）
+2. 打开 `displayhub-wechat-cdn.html` 检查图片能否正常加载
+3. 使用 **135 编辑器 / 秀米 / 壹伴** 的「导入 HTML / 导入文章」功能导入该文件
+4. 在公众号后台新建图文，粘贴/同步文章
+5. 封面单独上传 `cover.png`
+6. 如果第三方编辑器没有导入 HTML 功能：
+   - 浏览器打开本地版 HTML
+   - 全选复制，粘贴到编辑器
+   - 缺失图片从 `images/` 手动上传替换
+7. 抖音视频无法在公众号内直接嵌入，保留卡片 + 二维码跳转
+
+## CDN 说明
+
+CDN 地址格式：
+
+```text
+https://cdn.jsdelivr.net/gh/OFLIANG/DisplayHub@master/docs/assets/xxx.png
+```
+
+如果仓库默认分支改成 `main`，把 HTML 里的 `@master` 全部替换为 `@main` 即可。
+
+## 标题备选
+
+- 把 AI 额度和北京时间，做进一块 240×240 的小屏
+- 我用一块 ESP32 小屏，盯住了 Codex 和 DeepSeek 的额度
+- 桌面副屏毕业设计：Codex / DeepSeek / 北京时间 / 电脑状态
+
+## 注意
+
+- 公众号对外链有限制，文中的 GitHub/抖音链接可能需要换成二维码
+- 文章里的硬件画面是按固件字体、坐标和实时数据渲染的，不是实拍照片
+- 实拍视频通过抖音卡片/二维码观看
+- 不要在文章里放任何 API Key、`%APPDATA%` 路径截图或个人信息（个人网站联系方式除外）
