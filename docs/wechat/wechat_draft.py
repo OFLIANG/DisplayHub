@@ -69,7 +69,9 @@ def upload_content_image(token, path):
     if "url" not in data:
         fail(f"upload image failed for {path.name}: {data}")
     print("image", path.name, "->", data["url"])
-    return data["url"]
+    # The API often returns http://mmbiz.qpic.cn; the article page is https,
+    # so mixed-content blocking leaves blank images.
+    return data["url"].replace("http://", "https://")
 
 
 def upload_cover(token, path):
