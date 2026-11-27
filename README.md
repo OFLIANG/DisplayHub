@@ -359,16 +359,20 @@ DisplayHub/
 **梁超 · LeongBro**
 
 - 个人网站：<https://idcard.leongbro.top/>
-- 抖音：<https://v.douyin.com/LEO7mUvCcsg/>
+- 抖音：<https://v.douyin.com/c8o5yQy9jws/>
 - GitHub：<https://github.com/OFLIANG>
 
 需要购买已组装好的硬件、屏幕或定制外壳，可以通过个人网站里的联系方式联系我。
 
-<a href="https://v.douyin.com/LEO7mUvCcsg/">
+<a href="https://v.douyin.com/c8o5yQy9jws/">
   <img src="docs/assets/douyin-demo-card.png" width="420" alt="实拍演示视频 → 打开抖音" />
 </a>
 
-> GitHub README 不支持直接内嵌抖音播放器；点击上方演示卡片会跳转到抖音观看实拍视频。
+<img src="docs/assets/douyin-video-qr.png" width="150" alt="演示视频抖音二维码" />
+
+**扫码看这条抖音：工作空档在自制开发板上捣鼓的小玩意**
+
+> GitHub README 不支持直接内嵌抖音播放器；点击上方卡片或扫码会跳转到抖音观看实拍视频。
 
 </td>
 <td width="45%" align="center" valign="top">
