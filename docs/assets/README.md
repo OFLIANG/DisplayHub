@@ -23,4 +23,6 @@ peak-banner.gif            PEAK / OFF banner
 scene-switch.gif           real web page + firmware-rendered screen, side by side
 web-control.png            real web page screenshot
 settings.png               real Windows settings screenshot
+leongbro-qr.png            personal website QR
+douyin-demo-card.png       clickable demo-video card
 ```

@@ -110,7 +110,7 @@ State notify  6f4d0003-9c8f-4c2a-9f12-000000000003
 DisplayHub.exe
 ```
 
-> 仓库地址/Release 链接中的 `<your-name>` 请替换为你的 GitHub 用户名。
+
 
 程序没有主窗口，启动后驻留系统托盘。**左键单击托盘图标打开设置**，右键打开菜单。
 
@@ -219,7 +219,7 @@ flowchart LR
 要求：Windows 10/11 + .NET 8 SDK。
 
 ```powershell
-git clone https://github.com/<your-name>/DisplayHub.git
+git clone https://github.com/OFLIANG/DisplayHub.git
 cd DisplayHub
 
 dotnet build src\DisplayHub\DisplayHub.csproj -c Debug
@@ -347,6 +347,39 @@ DisplayHub/
 - 网页监听 `0.0.0.0:5090`，没有登录鉴权，只建议在可信局域网使用
 - 如果 Key 曾在聊天、截图或公开仓库中出现，请立即到 DeepSeek 控制台轮换
 - 不要把 `%APPDATA%\DisplayHub\credentials.json` 或 `%APPDATA%\DeepSeekCost\settings.json` 提交到 Git
+
+---
+
+## 作者 / 硬件购买 / 实拍演示
+
+<table>
+<tr>
+<td width="55%" valign="top">
+
+**梁超 · LeongBro**
+
+- 个人网站：<https://idcard.leongbro.top/>
+- 抖音：<https://v.douyin.com/LEO7mUvCcsg/>
+- GitHub：<https://github.com/OFLIANG>
+
+需要购买已组装好的硬件、屏幕或定制外壳，可以通过个人网站里的联系方式联系我。
+
+<a href="https://v.douyin.com/LEO7mUvCcsg/">
+  <img src="docs/assets/douyin-demo-card.png" width="420" alt="实拍演示视频 → 打开抖音" />
+</a>
+
+> GitHub README 不支持直接内嵌抖音播放器；点击上方演示卡片会跳转到抖音观看实拍视频。
+
+</td>
+<td width="45%" align="center" valign="top">
+
+<img src="docs/assets/leongbro-qr.png" width="200" alt="LeongBro 个人网站二维码" />
+
+**扫码访问个人网站**
+
+</td>
+</tr>
+</table>
 
 ---
 
