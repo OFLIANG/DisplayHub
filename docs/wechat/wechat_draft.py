@@ -121,7 +121,6 @@ def main():
                 "author": "梁超",
                 "digest": "Codex 配额、DeepSeek 费用、北京时间和电脑状态，一块 ESP32 小屏全放下。",
                 "content": content,
-                "content_source_url": "https://idcard.leongbro.top/",
                 "thumb_media_id": cover_id,
                 "need_open_comment": 0,
                 "only_fans_can_comment": 0,
