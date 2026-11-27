@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/hardware-scenes.png" width="640" alt="DisplayHub 四种硬件场景" />
+<img src="docs/assets/web-control.png" width="860" alt="DisplayHub 网页控制界面" />
 
 # DisplayHub
 
@@ -29,8 +29,6 @@
 
 ### 三种时钟样式
 
-<a href="docs/assets/clock-modes.gif"><img src="docs/assets/clock-modes.gif" width="420" alt="科技数字、翻牌、机械表盘"></a>
-
 | 样式 | 说明 |
 |---|---|
 | 科技数字 | `HH:mm` + 秒数徽章 + 日期 + 星期 |
@@ -38,8 +36,6 @@
 | 机械表盘 | 时针、分针、秒针，无数字时间，保留日期/星期 |
 
 ### DeepSeek 峰谷提醒
-
-<a href="docs/assets/peak-banner.gif"><img src="docs/assets/peak-banner.gif" width="300" alt="DeepSeek 峰谷提醒"></a>
 
 工作日 **09:00–12:00**、**14:00–18:00** 为高峰（琥珀色 `PEAK`），其余时间为低谷（绿色 `OFF`），横幅附带对应起止时间。
 
@@ -71,7 +67,7 @@
 
 <img src="docs/assets/settings.png" width="420" alt="DisplayHub 设置窗口" />
 
-> 硬件图为固件布局示意；实际显示以 ST7789 屏幕为准。
+> 硬件实拍图/动图待补充。当前 README 中只有网页和设置窗口的真实截图；不使用渲染图冒充硬件实拍。
 
 ---
 
