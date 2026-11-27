@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/web-control.png" width="860" alt="DisplayHub 网页控制界面" />
+<img src="docs/assets/hardware-scenes.png" width="640" alt="DisplayHub 四种硬件场景" />
 
 # DisplayHub
 
@@ -21,13 +21,15 @@
 
 ## 演示
 
-### 网页 / 手机切换场景
+### 网页点击 → 硬件同步
 
-<a href="docs/assets/scene-switch.gif"><img src="docs/assets/scene-switch.gif" width="880" alt="网页切换四种场景"></a>
+<a href="docs/assets/scene-switch.gif"><img src="docs/assets/scene-switch.gif" width="1000" alt="网页点击后硬件同步切换"></a>
 
-> 手机扫码打开同一个网页，点击卡片即可切换硬件显示；设备 BOOT 键切换也会同步回网页。
+> 左边是真实网页控制页，右边是按固件布局/实时数据渲染的 240×240 屏幕画面；点击卡片后两边同步切换。
 
 ### 三种时钟样式
+
+<a href="docs/assets/clock-modes.gif"><img src="docs/assets/clock-modes.gif" width="420" alt="科技数字、翻牌、机械表盘"></a>
 
 | 样式 | 说明 |
 |---|---|
@@ -36,6 +38,8 @@
 | 机械表盘 | 时针、分针、秒针，无数字时间，保留日期/星期 |
 
 ### DeepSeek 峰谷提醒
+
+<a href="docs/assets/peak-banner.gif"><img src="docs/assets/peak-banner.gif" width="300" alt="DeepSeek 峰谷提醒"></a>
 
 工作日 **09:00–12:00**、**14:00–18:00** 为高峰（琥珀色 `PEAK`），其余时间为低谷（绿色 `OFF`），横幅附带对应起止时间。
 
@@ -67,7 +71,7 @@
 
 <img src="docs/assets/settings.png" width="420" alt="DisplayHub 设置窗口" />
 
-> 硬件实拍图/动图待补充。当前 README 中只有网页和设置窗口的真实截图；不使用渲染图冒充硬件实拍。
+> 硬件画面按固件同一套 Adafruit 5×7 字体、坐标和实时数据渲染，用于展示实际布局；不是桌面照片。实际面板颜色/亮度会因屏幕个体略有差异。
 
 ---
 
