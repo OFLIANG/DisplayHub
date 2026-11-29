@@ -52,6 +52,9 @@ public partial class App : System.Windows.Application
     private ClockSceneProvider? _clock;
     private SystemSceneProvider? _system;
     private HotkeyService? _hotkeys;
+    private ShortcutSettingsStore? _shortcutStore;
+    private ShortcutService? _shortcuts;
+    private ShortcutSettingsWindow? _shortcutWindow;
     private WebControlServer? _web;
     private ModuleHost? _moduleHost;
     private bool _eventsWired;
@@ -157,6 +160,7 @@ public partial class App : System.Windows.Application
         TryWaitFor(_web?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryWaitFor(_moduleHost?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryCleanupStep(() => _hotkeys?.Dispose());
+        TryCleanupStep(() => _shortcuts?.Dispose());
         TryWaitFor(_deepSeek?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryWaitFor(_clock?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryWaitFor(_system?.DisposeAsync().AsTask(), "shutdown_timeout");
@@ -229,6 +233,9 @@ public partial class App : System.Windows.Application
         _clock = new ClockSceneProvider(_scenes, _beijingClock, _settingsStore);
         _system = new SystemSceneProvider(_scenes, _logger);
         _hotkeys = new HotkeyService(_logger);
+        _shortcutStore = new ShortcutSettingsStore();
+        _shortcuts = new ShortcutService(_logger);
+        _shortcuts.Apply(_shortcutStore.Load());
         _web = new WebControlServer(
             _scenes,
             _logger,
@@ -293,6 +300,7 @@ public partial class App : System.Windows.Application
         _tray!.RefreshRequested += OnRefreshRequested;
         _tray.WebRequested += OnWebRequested;
         _tray.SettingsRequested += OnSettingsRequested;
+        _tray.ShortcutsRequested += OnShortcutsRequested;
         _tray.ExitRequested += OnExitRequested;
         _tray.SceneSelected += OnSceneSelected;
         _bleBridge!.DeviceSceneChanged += OnDeviceSceneChanged;
@@ -300,6 +308,10 @@ public partial class App : System.Windows.Application
         if (_hotkeys is not null)
         {
             _hotkeys.Pressed += OnHotkeyPressed;
+        }
+        if (_shortcuts is not null)
+        {
+            _shortcuts.ActionPressed += OnShortcutPressed;
         }
         if (_scenes is not null)
         {
@@ -330,6 +342,7 @@ public partial class App : System.Windows.Application
             _tray.RefreshRequested -= OnRefreshRequested;
             _tray.WebRequested -= OnWebRequested;
             _tray.SettingsRequested -= OnSettingsRequested;
+            _tray.ShortcutsRequested -= OnShortcutsRequested;
             _tray.ExitRequested -= OnExitRequested;
             _tray.SceneSelected -= OnSceneSelected;
         }
@@ -337,6 +350,10 @@ public partial class App : System.Windows.Application
         if (_hotkeys is not null)
         {
             _hotkeys.Pressed -= OnHotkeyPressed;
+        }
+        if (_shortcuts is not null)
+        {
+            _shortcuts.ActionPressed -= OnShortcutPressed;
         }
 
         if (_bleBridge is not null)
@@ -535,6 +552,57 @@ public partial class App : System.Windows.Application
         }
         _settingsWindow.Show();
         _settingsWindow.Activate();
+    }
+
+    private void OnShortcutsRequested(object? sender, EventArgs e)
+    {
+        if (_shortcutWindow is { IsLoaded: true })
+        {
+            _shortcutWindow.Activate();
+            return;
+        }
+
+        _shortcutWindow = new ShortcutSettingsWindow(_shortcutStore!, _shortcuts!);
+        _shortcutWindow.Show();
+        _shortcutWindow.Activate();
+    }
+
+    private void OnShortcutPressed(object? sender, string action) =>
+        _ = HandleShortcutAsync(action);
+
+    private async Task HandleShortcutAsync(string action)
+    {
+        try
+        {
+            if (string.Equals(action, "enter", StringComparison.OrdinalIgnoreCase))
+            {
+                _scenes?.Activate("maimemo");
+                return;
+            }
+
+            if (string.Equals(action, "exit", StringComparison.OrdinalIgnoreCase))
+            {
+                _scenes?.Activate("clock");
+                return;
+            }
+
+            if (_scenes?.ActiveId is not "maimemo")
+            {
+                return;
+            }
+
+            await _moduleHost!.HandleActionAsync(
+                "maimemo",
+                action,
+                _lifetimeCancellation.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("shortcut_failed", exception);
+        }
     }
 
     private void OnExitRequested(object? sender, EventArgs e) => BeginShutdown();

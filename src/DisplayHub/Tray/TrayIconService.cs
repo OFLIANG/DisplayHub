@@ -17,6 +17,7 @@ public sealed class TrayIconService : IDisposable
     private readonly System.Windows.Forms.ToolStripMenuItem _refreshItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _webItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _settingsItem;
+    private readonly System.Windows.Forms.ToolStripMenuItem _shortcutItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _exitItem;
     private readonly Dictionary<string, System.Windows.Forms.ToolStripMenuItem> _sceneItems =
         new(StringComparer.OrdinalIgnoreCase);
@@ -40,6 +41,7 @@ public sealed class TrayIconService : IDisposable
         _webItem = new System.Windows.Forms.ToolStripMenuItem("打开控制网页");
         _sceneMenu = new System.Windows.Forms.ToolStripMenuItem("显示内容");
         _settingsItem = new System.Windows.Forms.ToolStripMenuItem("DisplayHub 设置");
+        _shortcutItem = new System.Windows.Forms.ToolStripMenuItem("快捷键设置");
         _exitItem = new System.Windows.Forms.ToolStripMenuItem("退出");
         _menu = new System.Windows.Forms.ContextMenuStrip();
         _menu.Items.AddRange([
@@ -48,6 +50,7 @@ public sealed class TrayIconService : IDisposable
             new System.Windows.Forms.ToolStripSeparator(),
             _refreshItem,
             _webItem,
+            _shortcutItem,
             _settingsItem,
             new System.Windows.Forms.ToolStripSeparator(),
             _exitItem]);
@@ -59,6 +62,7 @@ public sealed class TrayIconService : IDisposable
 
         _refreshItem.Click += OnRefresh;
         _webItem.Click += OnWeb;
+        _shortcutItem.Click += OnShortcuts;
         _settingsItem.Click += OnSettings;
         _exitItem.Click += OnExit;
         _notifyIcon.MouseClick += OnTrayMouseClick;
@@ -67,6 +71,7 @@ public sealed class TrayIconService : IDisposable
 
     public event EventHandler? RefreshRequested;
     public event EventHandler? WebRequested;
+    public event EventHandler? ShortcutsRequested;
     public event EventHandler? SettingsRequested;
     public event EventHandler? ExitRequested;
     public event EventHandler<string>? SceneSelected;
@@ -138,6 +143,7 @@ public sealed class TrayIconService : IDisposable
         _commandsEnabled = enabled;
         _sceneMenu.Enabled = enabled;
         _refreshItem.Enabled = enabled;
+        _shortcutItem.Enabled = enabled;
         _settingsItem.Enabled = enabled;
         _exitItem.Enabled = enabled;
     }
@@ -159,6 +165,7 @@ public sealed class TrayIconService : IDisposable
         _sceneItems.Clear();
         _refreshItem.Click -= OnRefresh;
         _webItem.Click -= OnWeb;
+        _shortcutItem.Click -= OnShortcuts;
         _settingsItem.Click -= OnSettings;
         _exitItem.Click -= OnExit;
         _notifyIcon.MouseClick -= OnTrayMouseClick;
@@ -283,6 +290,14 @@ public sealed class TrayIconService : IDisposable
         if (_commandsEnabled && !_disposed)
         {
             SettingsRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void OnShortcuts(object? sender, EventArgs e)
+    {
+        if (_commandsEnabled && !_disposed)
+        {
+            ShortcutsRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 

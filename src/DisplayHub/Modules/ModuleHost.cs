@@ -107,6 +107,36 @@ public sealed class ModuleHost : IAsyncDisposable
         }
     }
 
+    public async Task<bool> HandleActionAsync(
+        string moduleId,
+        string action,
+        CancellationToken cancellationToken)
+    {
+        if (!_started || _disposed)
+        {
+            return false;
+        }
+
+        var activeId = _activeModuleId;
+        if (activeId is null ||
+            !string.Equals(activeId, moduleId, StringComparison.OrdinalIgnoreCase) ||
+            !_modules.TryGetValue(activeId, out var module))
+        {
+            return false;
+        }
+
+        try
+        {
+            await module.HandleDeviceKeyAsync(action, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            LogFailure("shortcut", module.Id, exception);
+            return false;
+        }
+    }
+
     private void OnDeviceKey(object? sender, string key)
     {
         var activeId = _activeModuleId;

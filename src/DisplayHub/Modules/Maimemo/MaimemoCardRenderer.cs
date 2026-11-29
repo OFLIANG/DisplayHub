@@ -104,41 +104,38 @@ public static class MaimemoCardRenderer
             graphics.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
-            using var progressFont = new Font("Consolas", 12, FontStyle.Regular, GraphicsUnit.Pixel);
-            using var wordFont = new Font("Microsoft YaHei UI", card.Word.Length > 12 ? 26 : 34, FontStyle.Bold, GraphicsUnit.Pixel);
-            using var phoneticFont = new Font("Consolas", 16, FontStyle.Regular, GraphicsUnit.Pixel);
-            using var bodyFont = new Font("Microsoft YaHei UI", 15, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var progressFont = new Font("Consolas", 13, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var wordFont = new Font("Microsoft YaHei UI", card.Word.Length > 12 ? 27 : 36, FontStyle.Bold, GraphicsUnit.Pixel);
+            using var phoneticFont = new Font("Consolas", 17, FontStyle.Regular, GraphicsUnit.Pixel);
+            using var bodyFont = new Font("Microsoft YaHei UI", 18, FontStyle.Regular, GraphicsUnit.Pixel);
             using var smallFont = new Font("Microsoft YaHei UI", 13, FontStyle.Regular, GraphicsUnit.Pixel);
-            using var tinyFont = new Font("Segoe UI", 10, FontStyle.Regular, GraphicsUnit.Pixel);
 
             using var white = new SolidBrush(Color.White);
-            using var dim = new SolidBrush(Color.FromArgb(210, 210, 210));
+            using var dim = new SolidBrush(Color.FromArgb(205, 205, 205));
 
-            graphics.DrawString("MAIMEMO", smallFont, dim, 12, 6);
+            graphics.DrawString("maimemo", smallFont, dim, 12, 7);
             var progressSize = graphics.MeasureString(card.Progress, progressFont);
-            graphics.DrawString(card.Progress, progressFont, white, width - progressSize.Width - 12, 5);
-            graphics.DrawLine(Pens.DimGray, 12, 30, width - 12, 30);
+            graphics.DrawString(card.Progress, progressFont, white, width - progressSize.Width - 12, 6);
+            graphics.DrawLine(Pens.DimGray, 12, 31, width - 12, 31);
 
             DrawCentered(graphics, card.Word, wordFont, white, 40);
-            DrawCentered(graphics, card.Phonetic, phoneticFont, dim, 88);
-            graphics.DrawLine(Pens.DimGray, 28, 116, width - 28, 116);
+            DrawCentered(graphics, card.Phonetic, phoneticFont, dim, 91);
+            graphics.DrawLine(Pens.DimGray, 28, 121, width - 28, 121);
 
             if (card.Phase == "answer" && !string.IsNullOrWhiteSpace(card.Definition))
             {
-                var y = 126f;
-                foreach (var line in card.Definition.Split('\n').Take(4))
+                var y = 133f;
+                foreach (var line in card.Definition.Split('\n').Take(3))
                 {
                     DrawWrapped(graphics, line, bodyFont, white, 12, y, width - 24);
-                    y += 24;
+                    y += 30;
                 }
             }
             else
             {
-                DrawCentered(graphics, "请回忆单词发音和释义", bodyFont, white, 138);
-                DrawCentered(graphics, "BOOT 显示答案", smallFont, dim, 174);
+                DrawCentered(graphics, "请回忆单词发音和释义", bodyFont, white, 142);
+                DrawCentered(graphics, "短按 BOOT 查看释义", smallFont, dim, 181);
             }
-
-            graphics.DrawString("BOOT", tinyFont, dim, 12, 222);
         }
 
         return ToMonoBitmap(bitmap);
