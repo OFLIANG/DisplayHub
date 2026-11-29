@@ -112,6 +112,11 @@ public partial class App : System.Windows.Application
                 OnSettingsRequested(this, EventArgs.Empty);
             }
 
+            if (e.Args.Any(arg => string.Equals(arg, "--shortcuts", StringComparison.OrdinalIgnoreCase)))
+            {
+                OnShortcutsRequested(this, EventArgs.Empty);
+            }
+
             if (CodexStartupRegistration.ShouldFollowCodex(e.Args))
             {
                 var detected = await CodexStartupRegistration
@@ -564,11 +569,18 @@ public partial class App : System.Windows.Application
 
         _shortcutWindow = new ShortcutSettingsWindow(_shortcutStore!, _shortcuts!);
         _shortcutWindow.Show();
+        _shortcutWindow.WindowState = WindowState.Normal;
+        _shortcutWindow.Topmost = true;
+        _shortcutWindow.Topmost = false;
         _shortcutWindow.Activate();
+        _shortcutWindow.Focus();
     }
 
-    private void OnShortcutPressed(object? sender, string action) =>
+    private void OnShortcutPressed(object? sender, string action)
+    {
+        TryLogInfo("shortcut_pressed", action);
         _ = HandleShortcutAsync(action);
+    }
 
     private async Task HandleShortcutAsync(string action)
     {
@@ -588,7 +600,10 @@ public partial class App : System.Windows.Application
 
             if (_scenes?.ActiveId is not "maimemo")
             {
-                return;
+                // A vocabulary shortcut should work from any foreground app:
+                // enter the scene first, then wait for the hidden web card.
+                _scenes?.Activate("maimemo");
+                await Task.Delay(3000, _lifetimeCancellation.Token).ConfigureAwait(true);
             }
 
             await _moduleHost!.HandleActionAsync(

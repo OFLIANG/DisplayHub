@@ -92,8 +92,9 @@ String lastClockP, lastClockM1, lastClockM2, lastClockM3, lastClockMode;
 
 // Maimemo study card is rendered on the PC (Chinese fonts live there) and
 // sent as a 240x240 1-bit bitmap. 7200 bytes = 30 bytes per row.
-#define STUDY_IMAGE_BYTES 7200
-#define STUDY_IMAGE_CHUNK 96
+#define STUDY_MASK_BYTES 7200
+#define STUDY_IMAGE_BYTES 14400
+#define STUDY_IMAGE_CHUNK 128
 static uint8_t studyImage[STUDY_IMAGE_BYTES];
 bool studyImageValid = false;
 uint16_t studyImageExpected = 0;
@@ -1120,10 +1121,12 @@ void drawStudyImage() {
     return;
   }
 
-  // drawBitmap only paints set bits; clear the panel first so the previous
-  // scene cannot show through the black background of the study image.
+  // Two 1-bit masks: primary text and accent (brand/progress/dividers).
+  // Clearing first also avoids the previous scene showing through black pixels.
   display.fillScreen(COLOR_BG);
-  display.drawBitmap(0, 0, studyImage, SCREEN_WIDTH, SCREEN_HEIGHT, ST77XX_WHITE);
+  display.fillRoundRect(4, 4, 232, 232, 10, COLOR_CARD);
+  display.drawBitmap(0, 0, studyImage, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_TEXT);
+  display.drawBitmap(0, 0, studyImage + STUDY_MASK_BYTES, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLUE);
   clockInitialized = false;
   renderedSceneId = "maimemo";
 }

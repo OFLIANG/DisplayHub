@@ -90,8 +90,8 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
         uint sequence,
         CancellationToken cancellationToken)
     {
-        const int chunkSize = 96;
-        const int expected = 240 * 240 / 8;
+        const int chunkSize = 128;
+        const int expected = 240 * 240 * 2 / 8;
         if (mono.Length != expected)
         {
             return false;
@@ -121,7 +121,7 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
 
             // The ESP32 parser needs time to drain each JSON line at 115200
             // baud; 10 ms was too aggressive and could drop image chunks.
-            await Task.Delay(28, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(24, cancellationToken).ConfigureAwait(false);
         }
 
         return true;

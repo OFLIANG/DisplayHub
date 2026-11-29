@@ -9,7 +9,8 @@
         WindowStartupLocation="CenterScreen"
         Background="#F7F9F8"
         FontFamily="Microsoft YaHei UI"
-        Foreground="#10201B">
+        Foreground="#10201B"
+        PreviewKeyDown="OnWindowPreviewKeyDown">
     <Grid Margin="28,24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -20,9 +21,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0">
-            <TextBlock FontSize="28"
-                       FontWeight="SemiBold"
-                       Text="快捷键" />
+            <TextBlock FontSize="28" FontWeight="SemiBold" Text="快捷键" />
             <TextBlock Margin="0,6,0,0"
                        FontSize="13"
                        Foreground="#64748B"
@@ -50,19 +49,12 @@
                     <TextBlock FontSize="14" FontWeight="SemiBold" Text="显示答案" />
                     <TextBlock FontSize="11" Foreground="#64748B" Text="当前提示态" />
                 </StackPanel>
-                <TextBox x:Name="RevealBox"
-                         Grid.Column="1"
-                         Height="38"
-                         Padding="12,7"
-                         Tag="reveal"
-                         IsReadOnly="True"
-                         Cursor="Hand"
-                         FontSize="14"
-                         Background="White"
-                         BorderBrush="#D7E3DD"
-                         BorderThickness="1"
+                <TextBox x:Name="RevealBox" Grid.Column="1"
+                         Height="38" Padding="12,7" Tag="reveal"
+                         IsReadOnly="True" Cursor="Hand" FontSize="14"
+                         Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
                          VerticalContentAlignment="Center"
-                         PreviewKeyDown="OnShortcutPreviewKeyDown" />
+                         GotFocus="OnShortcutGotFocus" />
             </Grid>
 
             <Grid Margin="0,0,0,14">
@@ -74,19 +66,12 @@
                     <TextBlock FontSize="14" FontWeight="SemiBold" Text="认识" />
                     <TextBlock FontSize="11" Foreground="#64748B" Text="进入下一词" />
                 </StackPanel>
-                <TextBox x:Name="KnowBox"
-                         Grid.Column="1"
-                         Height="38"
-                         Padding="12,7"
-                         Tag="know"
-                         IsReadOnly="True"
-                         Cursor="Hand"
-                         FontSize="14"
-                         Background="White"
-                         BorderBrush="#D7E3DD"
-                         BorderThickness="1"
+                <TextBox x:Name="KnowBox" Grid.Column="1"
+                         Height="38" Padding="12,7" Tag="know"
+                         IsReadOnly="True" Cursor="Hand" FontSize="14"
+                         Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
                          VerticalContentAlignment="Center"
-                         PreviewKeyDown="OnShortcutPreviewKeyDown" />
+                         GotFocus="OnShortcutGotFocus" />
             </Grid>
 
             <Grid Margin="0,0,0,14">
@@ -98,19 +83,12 @@
                     <TextBlock FontSize="14" FontWeight="SemiBold" Text="模糊" />
                     <TextBlock FontSize="11" Foreground="#64748B" Text="不太确定" />
                 </StackPanel>
-                <TextBox x:Name="VagueBox"
-                         Grid.Column="1"
-                         Height="38"
-                         Padding="12,7"
-                         Tag="vague"
-                         IsReadOnly="True"
-                         Cursor="Hand"
-                         FontSize="14"
-                         Background="White"
-                         BorderBrush="#D7E3DD"
-                         BorderThickness="1"
+                <TextBox x:Name="VagueBox" Grid.Column="1"
+                         Height="38" Padding="12,7" Tag="vague"
+                         IsReadOnly="True" Cursor="Hand" FontSize="14"
+                         Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
                          VerticalContentAlignment="Center"
-                         PreviewKeyDown="OnShortcutPreviewKeyDown" />
+                         GotFocus="OnShortcutGotFocus" />
             </Grid>
 
             <Grid Margin="0,0,0,14">
@@ -122,19 +100,12 @@
                     <TextBlock FontSize="14" FontWeight="SemiBold" Text="忘记" />
                     <TextBlock FontSize="11" Foreground="#64748B" Text="重新学习" />
                 </StackPanel>
-                <TextBox x:Name="ForgetBox"
-                         Grid.Column="1"
-                         Height="38"
-                         Padding="12,7"
-                         Tag="forget"
-                         IsReadOnly="True"
-                         Cursor="Hand"
-                         FontSize="14"
-                         Background="White"
-                         BorderBrush="#D7E3DD"
-                         BorderThickness="1"
+                <TextBox x:Name="ForgetBox" Grid.Column="1"
+                         Height="38" Padding="12,7" Tag="forget"
+                         IsReadOnly="True" Cursor="Hand" FontSize="14"
+                         Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
                          VerticalContentAlignment="Center"
-                         PreviewKeyDown="OnShortcutPreviewKeyDown" />
+                         GotFocus="OnShortcutGotFocus" />
             </Grid>
 
             <Grid Margin="0,0,0,14">
@@ -146,19 +117,12 @@
                     <TextBlock FontSize="14" FontWeight="SemiBold" Text="退出墨墨" />
                     <TextBlock FontSize="11" Foreground="#64748B" Text="回到时钟" />
                 </StackPanel>
-                <TextBox x:Name="ExitBox"
-                         Grid.Column="1"
-                         Height="38"
-                         Padding="12,7"
-                         Tag="exit"
-                         IsReadOnly="True"
-                         Cursor="Hand"
-                         FontSize="14"
-                         Background="White"
-                         BorderBrush="#D7E3DD"
-                         BorderThickness="1"
+                <TextBox x:Name="ExitBox" Grid.Column="1"
+                         Height="38" Padding="12,7" Tag="exit"
+                         IsReadOnly="True" Cursor="Hand" FontSize="14"
+                         Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
                          VerticalContentAlignment="Center"
-                         PreviewKeyDown="OnShortcutPreviewKeyDown" />
+                         GotFocus="OnShortcutGotFocus" />
             </Grid>
 
             <Grid Margin="0,0,0,14">
@@ -170,19 +134,12 @@
                     <TextBlock FontSize="14" FontWeight="SemiBold" Text="进入墨墨" />
                     <TextBlock FontSize="11" Foreground="#64748B" Text="打开学习场景" />
                 </StackPanel>
-                <TextBox x:Name="EnterBox"
-                         Grid.Column="1"
-                         Height="38"
-                         Padding="12,7"
-                         Tag="enter"
-                         IsReadOnly="True"
-                         Cursor="Hand"
-                         FontSize="14"
-                         Background="White"
-                         BorderBrush="#D7E3DD"
-                         BorderThickness="1"
+                <TextBox x:Name="EnterBox" Grid.Column="1"
+                         Height="38" Padding="12,7" Tag="enter"
+                         IsReadOnly="True" Cursor="Hand" FontSize="14"
+                         Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
                          VerticalContentAlignment="Center"
-                         PreviewKeyDown="OnShortcutPreviewKeyDown" />
+                         GotFocus="OnShortcutGotFocus" />
             </Grid>
         </StackPanel>
 
@@ -193,21 +150,12 @@
                    Foreground="#64748B"
                    TextWrapping="Wrap" />
 
-        <StackPanel Grid.Row="4"
-                    Orientation="Horizontal"
-                    HorizontalAlignment="Right">
-            <Button Width="92"
-                    Height="38"
-                    Content="恢复默认"
-                    Click="OnResetClick" />
-            <Button Width="92"
-                    Height="38"
-                    Margin="10,0,0,0"
-                    Content="取消"
-                    Click="OnCancelClick" />
-            <Button Width="112"
-                    Height="38"
-                    Margin="10,0,0,0"
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="ManualModeButton"
+                    Width="92" Height="38" Content="手动输入" Click="OnManualModeClick" />
+            <Button Width="92" Height="38" Margin="10,0,0,0" Content="恢复默认" Click="OnResetClick" />
+            <Button Width="92" Height="38" Margin="10,0,0,0" Content="取消" Click="OnCancelClick" />
+            <Button Width="112" Height="38" Margin="10,0,0,0"
                     Content="保存"
                     Background="#0F766E"
                     Foreground="White"
