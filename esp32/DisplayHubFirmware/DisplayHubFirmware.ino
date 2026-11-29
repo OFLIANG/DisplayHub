@@ -1120,7 +1120,9 @@ void drawStudyImage() {
     return;
   }
 
-  // 1-bit bitmap, MSB first, one byte per 8 horizontal pixels.
+  // drawBitmap only paints set bits; clear the panel first so the previous
+  // scene cannot show through the black background of the study image.
+  display.fillScreen(COLOR_BG);
   display.drawBitmap(0, 0, studyImage, SCREEN_WIDTH, SCREEN_HEIGHT, ST77XX_WHITE);
   clockInitialized = false;
   renderedSceneId = "maimemo";
