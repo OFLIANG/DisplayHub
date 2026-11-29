@@ -21,6 +21,7 @@ public sealed class ScenePusher : IAsyncDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
     private CancellationTokenSource? _heartbeat;
     private Task? _heartbeatTask;
+    private int _heartbeatTicks;
     private bool _disposed;
 
     public ScenePusher(
@@ -40,6 +41,7 @@ public sealed class ScenePusher : IAsyncDisposable
 
         _scenes.SceneUpdated += OnSceneUpdated;
         _scenes.ActiveChanged += OnActiveChanged;
+        _scenes.DeviceActiveChanged += OnDeviceActiveChanged;
         _ble.ConnectionChanged += OnBleConnectionChanged;
         if (_serial is not null)
         {
@@ -94,9 +96,9 @@ public sealed class ScenePusher : IAsyncDisposable
     }
 
     /// <summary>
-    /// Refreshes the device cache every 5 seconds. It intentionally does not
-    /// send "select", so a scene chosen with the BOOT button is not overridden
-    /// by the PC heartbeat.
+    /// Refreshes the device cache every 15 seconds. Every fourth tick also
+    /// refreshes the three inactive scenes, so BOOT switching still has fresh
+    /// data without sending four packets every second.
     /// </summary>
     public void StartHeartbeat()
     {
@@ -111,13 +113,18 @@ public sealed class ScenePusher : IAsyncDisposable
 
     private async Task HeartbeatAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
         try
         {
             while (await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
             {
-                // Only refresh the PC-selected scene. Other scenes still update
-                // when their provider changes, and this keeps BLE traffic low.
+                _heartbeatTicks++;
+                if (_heartbeatTicks % 4 == 0)
+                {
+                    await PushAllScenesAsync(cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
                 var scene = _scenes.Get(_scenes.ActiveId);
                 if (scene is not null)
                 {
@@ -134,32 +141,52 @@ public sealed class ScenePusher : IAsyncDisposable
         }
     }
 
-    private void OnSceneUpdated(object? sender, ScenePacket scene) =>
+    private async Task PushAllScenesAsync(CancellationToken cancellationToken)
+    {
+        foreach (var scene in _scenes.All)
+        {
+            await PushSceneAsync(scene, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private void OnSceneUpdated(object? sender, ScenePacket scene)
+    {
+        // Inactive scenes stay in the PC cache. Sending every provider tick
+        // would write clock/system packets to the device even while another
+        // scene is visible, wasting USB/BLE bandwidth and CPU.
+        if (!string.Equals(scene.Id, _scenes.ActiveId, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
         _ = PushSceneSafeAsync(scene);
+    }
 
     private void OnActiveChanged(object? sender, string id) =>
-        _ = PushSelectSafeAsync(id);
+        _ = PushSelectionAndActiveAsync(id);
+
+    private void OnDeviceActiveChanged(object? sender, string id) =>
+        _ = PushActiveSafeAsync();
+
+    private async Task PushSelectionAndActiveAsync(string id)
+    {
+        try
+        {
+            await PushSelectAsync(id, CancellationToken.None).ConfigureAwait(false);
+            await PushActiveAsync(CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            LogFailure(exception);
+        }
+    }
 
     private void OnBleConnectionChanged(object? sender, BleConnectionState state)
     {
         if (state == BleConnectionState.Connected)
         {
-            _ = PushActiveSafeAsync();
-            _ = PushDisplaySafeAsync();
-            _ = PushThemeSafeAsync();
-        }
-    }
-
-    private async Task PushThemeSafeAsync()
-    {
-        try
-        {
-            await PushThemeAsync(_settings.Current, CancellationToken.None)
-                .ConfigureAwait(false);
-        }
-        catch (Exception exception)
-        {
-            LogFailure(exception);
+            _ = PushAllSafeAsync();
+            _ = PushSelectSafeAsync(_scenes.ActiveId);
         }
     }
 
@@ -167,19 +194,6 @@ public sealed class ScenePusher : IAsyncDisposable
     {
         _ = PushAllSafeAsync();
         _ = PushSelectSafeAsync(_scenes.ActiveId);
-    }
-
-    private async Task PushDisplaySafeAsync()
-    {
-        try
-        {
-            await PushDisplayAsync(_settings.Current, CancellationToken.None)
-                .ConfigureAwait(false);
-        }
-        catch (Exception exception)
-        {
-            LogFailure(exception);
-        }
     }
 
     private async Task PushActiveSafeAsync()
@@ -198,6 +212,11 @@ public sealed class ScenePusher : IAsyncDisposable
     {
         try
         {
+            if (!string.Equals(scene.Id, _scenes.ActiveId, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
             await PushSceneAsync(scene, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception exception)
@@ -320,6 +339,7 @@ public sealed class ScenePusher : IAsyncDisposable
         _disposed = true;
         _scenes.SceneUpdated -= OnSceneUpdated;
         _scenes.ActiveChanged -= OnActiveChanged;
+        _scenes.DeviceActiveChanged -= OnDeviceActiveChanged;
         _ble.ConnectionChanged -= OnBleConnectionChanged;
         if (_serial is not null)
         {

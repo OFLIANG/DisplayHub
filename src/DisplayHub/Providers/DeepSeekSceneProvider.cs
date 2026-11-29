@@ -13,7 +13,8 @@ namespace CodexBridge.Providers;
 /// </summary>
 public sealed class DeepSeekSceneProvider : IAsyncDisposable
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ActiveInterval = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan IdleInterval = TimeSpan.FromSeconds(60);
 
     private readonly SceneStore _scenes;
     private readonly HarnessUsageReader _usage;
@@ -89,7 +90,13 @@ public sealed class DeepSeekSceneProvider : IAsyncDisposable
 
             try
             {
-                await Task.Delay(Interval, linked.Token).ConfigureAwait(false);
+                var interval = string.Equals(
+                    _scenes.ActiveId,
+                    "deepseek",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? ActiveInterval
+                    : IdleInterval;
+                await Task.Delay(interval, linked.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

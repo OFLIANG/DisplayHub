@@ -17,6 +17,8 @@ public sealed class SystemSceneProvider : IAsyncDisposable
     private ulong _lastUser;
     private long _lastNetworkBytes;
     private DateTimeOffset _lastNetworkAt;
+    private NetworkInterface[] _networkInterfaces = [];
+    private DateTimeOffset _networkInterfacesAt;
     private bool _disposed;
 
     public SystemSceneProvider(SceneStore scenes, DiagnosticLogger logger)
@@ -43,7 +45,13 @@ public sealed class SystemSceneProvider : IAsyncDisposable
             try
             {
                 Update();
-                await Task.Delay(TimeSpan.FromSeconds(1), linked.Token).ConfigureAwait(false);
+                var interval = string.Equals(
+                    _scenes.ActiveId,
+                    "system",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? TimeSpan.FromSeconds(2)
+                    : TimeSpan.FromSeconds(10);
+                await Task.Delay(interval, linked.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -62,7 +70,7 @@ public sealed class SystemSceneProvider : IAsyncDisposable
         }
     }
 
-    private void Update()
+    public void Update()
     {
         var cpu = ReadCpu();
         var memory = ReadMemory();
@@ -119,15 +127,20 @@ public sealed class SystemSceneProvider : IAsyncDisposable
 
     private string ReadNetwork()
     {
-        long total = 0;
-        foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
+        var now = DateTimeOffset.UtcNow;
+        if (now - _networkInterfacesAt >= TimeSpan.FromSeconds(30))
         {
-            if (network.OperationalStatus != OperationalStatus.Up ||
-                network.NetworkInterfaceType == NetworkInterfaceType.Loopback)
-            {
-                continue;
-            }
+            _networkInterfaces = NetworkInterface.GetAllNetworkInterfaces()
+                .Where(network =>
+                    network.OperationalStatus == OperationalStatus.Up &&
+                    network.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                .ToArray();
+            _networkInterfacesAt = now;
+        }
 
+        long total = 0;
+        foreach (var network in _networkInterfaces)
+        {
             try
             {
                 var stats = network.GetIPv4Statistics();
@@ -138,7 +151,6 @@ public sealed class SystemSceneProvider : IAsyncDisposable
             }
         }
 
-        var now = DateTimeOffset.UtcNow;
         var seconds = (now - _lastNetworkAt).TotalSeconds;
         var bytesPerSecond = seconds > 0 && _lastNetworkAt != default
             ? Math.Max(0, (total - _lastNetworkBytes) / seconds)

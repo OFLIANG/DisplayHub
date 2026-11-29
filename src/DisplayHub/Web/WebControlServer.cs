@@ -114,6 +114,11 @@ public sealed class WebControlServer : IAsyncDisposable
         app.MapGet("/api/state", () => Results.Json(BuildState()));
         app.MapPost("/api/select/{id}", (string id) =>
         {
+            if (string.Equals(id, "clock", StringComparison.OrdinalIgnoreCase))
+            {
+                _clock?.Update();
+            }
+
             var changed = _scenes.Activate(id);
             return Results.Json(new
             {

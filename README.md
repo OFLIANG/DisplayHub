@@ -61,6 +61,30 @@
 
 ---
 
+## 0.3.0：低功耗 / 低占用
+
+0.3.0 在不减少任何功能的前提下，重点优化了后台资源：
+
+| 指标 | 0.2.0 | 0.3.0 | 变化 |
+|---|---:|---:|---:|
+| 空闲 CPU | 0.23% | 0.05% | **-78%** |
+| 工作集内存 | 777.9 MB | 174.8 MB | **-78%** |
+| 私有内存 | 697.2 MB | 96.1 MB | **-86%** |
+| 线程数 | 96 | 38 | **-60%** |
+
+主要改动：
+
+- 托盘常驻进程改用 **WPF 软件渲染**，不再加载 D3D/GPU 驱动栈
+- 场景数据按当前可见场景调度：时钟 1 秒 / 后台 5 秒，系统 2 秒 / 后台 10 秒
+- DeepSeek 余额当前场景 30 秒、后台 60 秒；Codex 配额 30 秒
+- 只即时推送当前场景；后台每 60 秒同步一次其余场景，串口/BLE 写入大幅减少
+- 默认关闭并发 GC，减少后台线程和内存抖动
+- 所有功能（四场景、三时钟、网页、托盘、快捷键、BOOT、串口/BLE/HTTP、烧录）保持不变
+
+完整测试方法与原始数据见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)。
+
+---
+
 ## 界面
 
 ### 网页控制
@@ -174,11 +198,11 @@ API Key 不能读取 Codex 套餐额度。
 
 | 数据 | 来源 | 说明 |
 |---|---|---|
-| DeepSeek 余额 | `GET https://api.deepseek.com/user/balance` | 每 5 秒查询一次，不消耗 token |
+| DeepSeek 余额 | `GET https://api.deepseek.com/user/balance` | 当前场景 30 秒、后台 60 秒查询，不消耗 token |
 | DeepSeek 今日/累计 | 本机 DSH 会话 + 公开列表价 | 估算值，不是发票金额 |
 | Codex 配额 | 本机 `codex app-server` RPC | 使用 ChatGPT 登录态 |
-| 时钟 | 固定 UTC+8 + SNTP | 每 1 秒更新，局部刷新 |
-| CPU/内存/网络 | Windows 系统 API | 每 1 秒采样 |
+| 时钟 | 固定 UTC+8 + SNTP | 当前场景 1 秒、后台 5 秒更新，局部刷新 |
+| CPU/内存/网络 | Windows 系统 API | 当前场景 2 秒、后台 10 秒采样 |
 
 DeepSeek 官方没有公开的按天消费明细接口，因此「今日/累计」是本机 DSH 调用的价格折算。
 
@@ -206,7 +230,7 @@ flowchart LR
 ```
 
 - **SceneStore**：唯一状态源，保存四个场景的当前值
-- **ScenePusher**：串口 → BLE → HTTP 自动选择；每 5 秒重发当前场景
+- **ScenePusher**：串口 → BLE → HTTP 自动选择；只即时推送当前场景，后台每 60 秒同步其余场景
 - **设备状态通知**：BOOT 切换后设备主动上报，电脑和网页在 1 秒内更新
 - **局部刷新协议**：每个场景字段变化时只更新对应区域
 
@@ -236,7 +260,7 @@ dotnet publish src\DisplayHub\DisplayHub.csproj -c Release -o dist
 
 ```text
 dist\DisplayHub.exe
-dist\DisplayHub-0.2.0-win-x64.zip
+dist\DisplayHub-0.3.0-win-x64.zip
 ```
 
 ### 固件

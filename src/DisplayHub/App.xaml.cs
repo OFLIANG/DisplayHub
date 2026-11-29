@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CodexBridge.Bridge;
 using CodexBridge.Codex;
@@ -16,6 +18,14 @@ namespace CodexBridge;
 
 public partial class App : System.Windows.Application
 {
+    static App()
+    {
+        // The tray app has no always-on visual. Software WPF rendering avoids
+        // loading the D3D/GPU driver stack and its large private allocations
+        // while still allowing the settings window to render normally.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+    }
+
     private const string SingleInstanceMutexName = @"Local\CodexBridge.SingleInstance";
     private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan SuccessLogInterval = TimeSpan.FromMinutes(5);
@@ -449,6 +459,15 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        if (string.Equals(id, "clock", StringComparison.OrdinalIgnoreCase))
+        {
+            _clock?.Update();
+        }
+        else if (string.Equals(id, "system", StringComparison.OrdinalIgnoreCase))
+        {
+            _system?.Update();
+        }
+
         if (!Dispatcher.CheckAccess())
         {
             _ = Dispatcher.BeginInvoke(new Action(() => _tray?.SetActiveScene(id)));
@@ -468,6 +487,15 @@ public partial class App : System.Windows.Application
 
     private void OnActiveSceneChanged(object? sender, string id)
     {
+        if (string.Equals(id, "clock", StringComparison.OrdinalIgnoreCase))
+        {
+            _clock?.Update();
+        }
+        else if (string.Equals(id, "system", StringComparison.OrdinalIgnoreCase))
+        {
+            _system?.Update();
+        }
+
         if (!Dispatcher.CheckAccess())
         {
             _ = Dispatcher.BeginInvoke(new Action(() => _tray?.SetActiveScene(id)));

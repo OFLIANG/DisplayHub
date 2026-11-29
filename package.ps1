@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.2.0"
+    [string]$Version = "0.3.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -13,5 +13,5 @@ if (Test-Path $zip) {
     Remove-Item $zip -Force
 }
 
-Compress-Archive -Path "dist\DisplayHub.exe", "README.md" -DestinationPath $zip -CompressionLevel Optimal
+Compress-Archive -Path "dist\DisplayHub.exe", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "docs" -DestinationPath $zip -CompressionLevel Optimal
 Write-Host "Package: $zip"

@@ -56,7 +56,13 @@ public sealed class ClockSceneProvider : IAsyncDisposable
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(1), linked.Token).ConfigureAwait(false);
+                var interval = string.Equals(
+                    _scenes.ActiveId,
+                    "clock",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? TimeSpan.FromSeconds(1)
+                    : TimeSpan.FromSeconds(5);
+                await Task.Delay(interval, linked.Token).ConfigureAwait(false);
                 Update();
             }
             catch (OperationCanceledException)

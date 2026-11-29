@@ -6,7 +6,7 @@ namespace CodexBridge.Services;
 
 public sealed class RefreshCoordinator : IAsyncDisposable
 {
-    private static readonly TimeSpan DefaultRefreshInterval = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan DefaultRefreshInterval = TimeSpan.FromSeconds(30);
 
     private readonly IQuotaReader _quotaReader;
     private readonly TimeProvider _timeProvider;
