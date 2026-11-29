@@ -461,7 +461,7 @@ DisplayHub/
 
 ## Roadmap
 
-- [ ] **墨墨背单词联动模块（0.4.0）**：设计已完成，见 [模块设计](docs/modules/MAIMEMO_MODULE.md)
+- [ ] **墨墨背单词联动模块（0.4.0）**：最终方案见 [MAIMEMO_FINAL_PLAN.md](docs/modules/MAIMEMO_FINAL_PLAN.md)
 - [ ] 自定义主题/配色
 - [ ] 多设备管理
 - [ ] 历史曲线与每日用量图
