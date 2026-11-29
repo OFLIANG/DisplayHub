@@ -14,7 +14,7 @@
     <Title>DisplayHub</Title>
     <Product>DisplayHub</Product>
     <Description>Codex / DeepSeek 硬件屏幕内容切换器</Description>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
   </PropertyGroup>
 
   <ItemGroup>

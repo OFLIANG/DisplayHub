@@ -83,6 +83,21 @@
 
 完整测试方法与原始数据见 [docs/PERFORMANCE.md](docs/PERFORMANCE.md)。
 
+### 0.3.1：电脑关机后，时钟继续走
+
+- 设备收到最后一次北京时间后，会在 ESP32 本地继续走时
+- PC 关闭、USB 串口断开、BLE 断开后，时钟/日期/星期仍持续更新
+- 串口或 BLE 重连后，PC 会重新校准设备时间
+- 如果设备配置过 Wi-Fi，断网/重启后会自动尝试 NTP（`ntp.aliyun.com`）
+- 设备完全断电且没有 Wi-Fi 时，ESP32-C3 没有独立 RTC 电池，时间无法跨断电保持；需要外部 RTC 或重新连接 PC
+
+验证方式：设备同步后关闭 PC 程序，等待数秒，通过串口 `time` 查询：
+
+```text
+TIME 1795957657 13:07 2026-11-29 SUNDAY 37
+TIME 1795957663 13:07 2026-11-29 SUNDAY 43
+```
+
 ---
 
 ## 界面
@@ -260,7 +275,7 @@ dotnet publish src\DisplayHub\DisplayHub.csproj -c Release -o dist
 
 ```text
 dist\DisplayHub.exe
-dist\DisplayHub-0.3.0-win-x64.zip
+dist\DisplayHub-0.3.1-win-x64.zip
 ```
 
 ### 固件

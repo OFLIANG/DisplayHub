@@ -7,6 +7,7 @@
 #include <Adafruit_ST7789.h>
 #include <ArduinoJson.h>
 #include <NimBLEDevice.h>
+#include <time.h>
 
 #define SCREEN_WIDTH 240
 #define SCREEN_HEIGHT 240
@@ -22,7 +23,7 @@
 #define BLE_SERVICE_UUID "6f4d0001-9c8f-4c2a-9f12-000000000001"
 #define BLE_USAGE_UUID "6f4d0002-9c8f-4c2a-9f12-000000000002"
 #define BLE_STATE_UUID "6f4d0003-9c8f-4c2a-9f12-000000000003"
-#define FIRMWARE_VERSION "0.3.0"
+#define FIRMWARE_VERSION "0.3.1"
 #define BOOT_PIN 9
 #define MAX_SCENES 8
 
@@ -706,6 +707,189 @@ void updateClockScene() {
   }
 }
 
+// ===== Offline clock =====
+// The PC normally sends a clock packet every second. When USB/BLE is
+// disconnected (or the PC is shut down) the ESP32 keeps counting from the last
+// synchronized Beijing time. This is intentionally a local-time epoch: it has
+// no timezone/DST conversion because the display always uses UTC+8.
+
+bool localClockValid = false;
+int64_t localClockBaseEpoch = 0;
+uint32_t localClockBaseMillis = 0;
+uint32_t lastPcClockMillis = 0;
+String localClockWeekday = "";
+
+int64_t daysFromCivil(int year, unsigned month, unsigned day) {
+  year -= month <= 2;
+  const int era = (year >= 0 ? year : year - 399) / 400;
+  const unsigned yoe = (unsigned)(year - era * 400);
+  const unsigned doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+  const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return (int64_t)era * 146097 + (int64_t)doe - 719468;
+}
+
+void civilFromDays(int64_t z, int& year, unsigned& month, unsigned& day) {
+  z += 719468;
+  const int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+  const unsigned doe = (unsigned)(z - era * 146097);
+  const unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  year = (int)(yoe + era * 400);
+  const unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  const unsigned mp = (5 * doy + 2) / 153;
+  day = doy - (153 * mp + 2) / 5 + 1;
+  month = mp + (mp < 10 ? 3 : -9);
+  year += month <= 2;
+}
+
+String weekdayFromDays(int64_t days) {
+  static const char* names[] = {
+    "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY",
+    "THURSDAY", "FRIDAY", "SATURDAY"
+  };
+  int index = (int)((days + 4) % 7);
+  if (index < 0) index += 7;
+  return String(names[index]);
+}
+
+String twoDigits(int value) {
+  char buffer[4];
+  snprintf(buffer, sizeof(buffer), "%02d", value);
+  return String(buffer);
+}
+
+bool parseClockFields(
+    const String& timeText,
+    const String& dateText,
+    const String& secondsText,
+    int64_t& epoch) {
+  if (timeText.length() < 5 || dateText.length() < 10) {
+    return false;
+  }
+
+  int hour = timeText.substring(0, 2).toInt();
+  int minute = timeText.substring(3, 5).toInt();
+  int year = dateText.substring(0, 4).toInt();
+  int month = dateText.substring(5, 7).toInt();
+  int day = dateText.substring(8, 10).toInt();
+  int second = secondsText.length() >= 2 ? secondsText.toInt() : 0;
+
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59 ||
+      second < 0 || second > 59 || year < 2000 || year > 2200 ||
+      month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+
+  epoch = daysFromCivil(year, (unsigned)month, (unsigned)day) * 86400 +
+    (int64_t)hour * 3600 + (int64_t)minute * 60 + second;
+  return true;
+}
+
+void syncLocalClockFromScene(const SceneData& scene) {
+  int64_t epoch = 0;
+  if (!parseClockFields(scene.p, scene.m1, scene.m3, epoch)) {
+    return;
+  }
+
+  localClockBaseEpoch = epoch;
+  localClockBaseMillis = millis();
+  lastPcClockMillis = millis();
+  localClockValid = true;
+  localClockWeekday = scene.m2;
+}
+
+void syncLocalClockFromNtp() {
+  if (!wifiEnabled || configPortalActive || WiFi.status() != WL_CONNECTED) {
+    return;
+  }
+
+  time_t utc = time(nullptr);
+  if (utc < 1700000000) {
+    return;
+  }
+
+  // time() is UTC; the display uses Beijing time (UTC+8).
+  int64_t beijingEpoch = (int64_t)utc + 8 * 3600;
+  localClockBaseEpoch = beijingEpoch;
+  localClockBaseMillis = millis();
+  localClockValid = true;
+}
+
+void updateLocalClock() {
+  if (!localClockValid) {
+    return;
+  }
+
+  SceneData* scene = findScene("clock");
+  if (scene == nullptr) {
+    return;
+  }
+
+  int64_t now = localClockBaseEpoch +
+    (int64_t)((millis() - localClockBaseMillis) / 1000);
+  int64_t days = now / 86400;
+  int secondOfDay = (int)(now % 86400);
+  if (secondOfDay < 0) {
+    secondOfDay += 86400;
+    days--;
+  }
+
+  int hour = secondOfDay / 3600;
+  int minute = (secondOfDay % 3600) / 60;
+  int second = secondOfDay % 60;
+  int year = 0;
+  unsigned month = 0;
+  unsigned day = 0;
+  civilFromDays(days, year, month, day);
+
+  String mode = scene->cm.length() ? scene->cm : "tech";
+  String timeText = twoDigits(hour) + ":" + twoDigits(minute);
+  String dateText = String(year) + "-" + twoDigits((int)month) + "-" + twoDigits((int)day);
+  String weekday = weekdayFromDays(days);
+  String seconds = mode == "flip" ? "" : twoDigits(second);
+
+  bool changed = scene->p != timeText || scene->m1 != dateText ||
+    scene->m2 != weekday || scene->m3 != seconds;
+  if (!changed) {
+    return;
+  }
+
+  scene->p = timeText;
+  scene->m1 = dateText;
+  scene->m2 = weekday;
+  scene->m3 = seconds;
+  scene->valid = true;
+  localClockWeekday = weekday;
+  if (activeScene == "clock") {
+    clockDirty = true;
+  }
+}
+
+void printLocalClock() {
+  if (!localClockValid) {
+    Serial.println("TIME INVALID");
+    return;
+  }
+
+  SceneData* scene = findScene("clock");
+  if (scene == nullptr) {
+    Serial.println("TIME INVALID");
+    return;
+  }
+
+  int64_t now = localClockBaseEpoch +
+    (int64_t)((millis() - localClockBaseMillis) / 1000);
+  Serial.print("TIME ");
+  Serial.print((long long)now);
+  Serial.print(" ");
+  Serial.print(scene->p);
+  Serial.print(" ");
+  Serial.print(scene->m1);
+  Serial.print(" ");
+  Serial.print(scene->m2);
+  Serial.print(" ");
+  Serial.println(scene->m3);
+}
+
 void drawSystemCpu(const SceneData& scene) {
   display.fillRect(0, 30, SCREEN_WIDTH, 70, COLOR_BG);
   display.setTextSize(7);
@@ -1034,6 +1218,10 @@ void applySceneJson(String body) {
   scene->peak = peak;
   scene->valid = true;
 
+  if (id == "clock") {
+    syncLocalClockFromScene(*scene);
+  }
+
   if (changed && activeScene == id) {
     if (id == "clock" && clockInitialized && !modeChanged) {
       clockDirty = true;
@@ -1285,6 +1473,8 @@ bool connectWiFi(unsigned long timeoutMs) {
   Serial.println();
   Serial.print("Wi-Fi connected, IP: ");
   Serial.println(WiFi.localIP());
+  configTime(0, 0, "ntp.aliyun.com", "ntp1.aliyun.com");
+  syncLocalClockFromNtp();
   showMessage("WiFi connected", WiFi.localIP().toString());
   return true;
 }
@@ -1595,8 +1785,25 @@ void loop() {
       cycleScene();
     } else if (command == "ping") {
       Serial.println("PONG");
+    } else if (command == "time" || command == "TIME") {
+      printLocalClock();
     } else if (command.startsWith("{")) {
       applySceneJson(command);
+    }
+  }
+
+  static uint32_t lastLocalClockTick = 0;
+  if (millis() - lastLocalClockTick >= 200) {
+    lastLocalClockTick = millis();
+    updateLocalClock();
+  }
+
+  static uint32_t lastNtpSync = 0;
+  if (millis() - lastNtpSync >= 30000) {
+    lastNtpSync = millis();
+    // Only use Wi-Fi/NTP when the PC clock has been absent for a while.
+    if (millis() - lastPcClockMillis > 5000) {
+      syncLocalClockFromNtp();
     }
   }
 
