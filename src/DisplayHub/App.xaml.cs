@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using CodexBridge.Bridge;
 using CodexBridge.Codex;
 using CodexBridge.Models;
+using CodexBridge.Modules.Maimemo;
 using CodexBridge.Providers;
 using CodexBridge.Scenes;
 using CodexBridge.Services;
@@ -50,6 +51,7 @@ public partial class App : System.Windows.Application
     private SystemSceneProvider? _system;
     private HotkeyService? _hotkeys;
     private WebControlServer? _web;
+    private MaimemoWebHost? _maimemoWeb;
     private bool _eventsWired;
     private bool _processHandlersWired;
     private MonitorStatus? _lastStatus;
@@ -150,6 +152,7 @@ public partial class App : System.Windows.Application
         TryCleanupStep(_lifetimeCancellation.Cancel);
 
         TryWaitFor(_web?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryWaitFor(_maimemoWeb?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryCleanupStep(() => _hotkeys?.Dispose());
         TryWaitFor(_deepSeek?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryWaitFor(_clock?.DisposeAsync().AsTask(), "shutdown_timeout");
@@ -202,6 +205,7 @@ public partial class App : System.Windows.Application
             timeProvider,
             synchronizationContext: uiContext);
         _tray = new TrayIconService(new TrayIconRenderer());
+        _maimemoWeb = new MaimemoWebHost(_logger);
         _deviceBridge = new HttpDeviceBridge(_settingsStore, _logger);
         _bleBridge = new BleDeviceBridge(_settingsStore, _logger);
         _serialBridge = new SerialDeviceBridge(_logger);
@@ -226,7 +230,8 @@ public partial class App : System.Windows.Application
             settings: _settingsStore,
             credentials: _credentials,
             pusher: _scenePusher,
-            clock: _clock);
+            clock: _clock,
+            maimemo: _maimemoWeb);
         _tray.SetScenes(SceneCatalog.All, _scenes.ActiveId);
 
         WireEvents();

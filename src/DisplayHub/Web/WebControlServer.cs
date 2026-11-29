@@ -1,5 +1,7 @@
+using System.IO;
 using System.Text;
 using CodexBridge.Bridge;
+using CodexBridge.Modules.Maimemo;
 using CodexBridge.Providers;
 using CodexBridge.Scenes;
 using CodexBridge.Services;
@@ -18,6 +20,7 @@ public sealed class WebControlServer : IAsyncDisposable
     private readonly CredentialStore? _credentials;
     private readonly ScenePusher? _pusher;
     private readonly ClockSceneProvider? _clock;
+    private readonly MaimemoWebHost? _maimemo;
     private readonly BleDeviceBridge? _ble;
     private readonly SerialDeviceBridge? _serial;
     private readonly int _port;
@@ -34,7 +37,8 @@ public sealed class WebControlServer : IAsyncDisposable
         DeviceSettingsStore? settings = null,
         CredentialStore? credentials = null,
         ScenePusher? pusher = null,
-        ClockSceneProvider? clock = null)
+        ClockSceneProvider? clock = null,
+        MaimemoWebHost? maimemo = null)
     {
         _scenes = scenes;
         _logger = logger;
@@ -46,6 +50,7 @@ public sealed class WebControlServer : IAsyncDisposable
         _credentials = credentials;
         _pusher = pusher;
         _clock = clock;
+        _maimemo = maimemo;
     }
 
     public int Port => _port;
@@ -112,6 +117,92 @@ public sealed class WebControlServer : IAsyncDisposable
         });
         app.MapGet("/api/health", () => Results.Json(new { ok = true }));
         app.MapGet("/api/state", () => Results.Json(BuildState()));
+
+        app.MapPost("/api/maimemo/start", async (HttpContext context) =>
+        {
+            if (_maimemo is null)
+            {
+                return Results.Json(new { ok = false, error = "maimemo_unavailable" });
+            }
+
+            await _maimemo.StartAsync(context.RequestAborted).ConfigureAwait(false);
+            return Results.Json(new
+            {
+                ok = true,
+                running = _maimemo.IsRunning,
+                visible = _maimemo.IsVisible,
+                url = _maimemo.LastUrl,
+                title = _maimemo.LastTitle
+            });
+        });
+        app.MapPost("/api/maimemo/show", () =>
+        {
+            _maimemo?.ShowLoginWindow();
+            return Results.Json(new { ok = _maimemo is not null, visible = _maimemo?.IsVisible == true });
+        });
+        app.MapPost("/api/maimemo/hide", () =>
+        {
+            _maimemo?.HideToBackground();
+            return Results.Json(new { ok = _maimemo is not null, visible = _maimemo?.IsVisible == true });
+        });
+        app.MapPost("/api/maimemo/stop", async () =>
+        {
+            if (_maimemo is not null)
+            {
+                await _maimemo.StopAsync().ConfigureAwait(false);
+            }
+
+            return Results.Json(new { ok = true, running = _maimemo?.IsRunning == true });
+        });
+        app.MapGet("/api/maimemo/status", () => Results.Json(new
+        {
+            running = _maimemo?.IsRunning == true,
+            visible = _maimemo?.IsVisible == true,
+            url = _maimemo?.LastUrl,
+            title = _maimemo?.LastTitle
+        }));
+        app.MapGet("/api/maimemo/debug", async () =>
+        {
+            if (_maimemo is null)
+            {
+                return Results.Json(new { ok = false, error = "maimemo_unavailable" });
+            }
+
+            var snapshot = await _maimemo.GetDebugSnapshotAsync().ConfigureAwait(false);
+            return Results.Content(snapshot, "application/json; charset=utf-8");
+        });
+        app.MapPost("/api/maimemo/eval", async (HttpContext context) =>
+        {
+            if (_maimemo is null)
+            {
+                return Results.Json(new { ok = false, error = "maimemo_unavailable" });
+            }
+
+            using var reader = new StreamReader(context.Request.Body);
+            var script = await reader.ReadToEndAsync().ConfigureAwait(false);
+            var result = await _maimemo.ExecuteScriptAsync(script).ConfigureAwait(false);
+            return Results.Content(result, "application/json; charset=utf-8");
+        });
+        app.MapGet("/api/maimemo/card", async () =>
+        {
+            if (_maimemo is null)
+            {
+                return Results.Json(new { ok = false, error = "maimemo_unavailable" });
+            }
+
+            var card = await _maimemo.GetStudyCardAsync().ConfigureAwait(false);
+            return Results.Content(card, "application/json; charset=utf-8");
+        });
+        app.MapPost("/api/maimemo/action/{action}", async (string action) =>
+        {
+            if (_maimemo is null)
+            {
+                return Results.Json(new { ok = false, error = "maimemo_unavailable" });
+            }
+
+            var result = await _maimemo.PerformStudyActionAsync(action).ConfigureAwait(false);
+            return Results.Content(result, "application/json; charset=utf-8");
+        });
         app.MapPost("/api/select/{id}", (string id) =>
         {
             if (string.Equals(id, "clock", StringComparison.OrdinalIgnoreCase))

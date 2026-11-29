@@ -48,7 +48,12 @@ public sealed class DiagnosticLogger : IDisposable
         "display_changed",
         "theme_changed",
         "hotkey_failed",
-        "web_server_failed"
+        "web_server_failed",
+        "maimemo_web_started",
+        "maimemo_login_detected",
+        "maimemo_navigation",
+        "maimemo_web_failed",
+        "maimemo_web_stopped"
     };
 
     private static readonly HashSet<string> AllowedFields = new(StringComparer.Ordinal)
