@@ -16,7 +16,7 @@ public sealed class HotkeyService : IDisposable
 
     private readonly DiagnosticLogger _logger;
     private readonly HwndSource _source;
-    private readonly int[] _ids = new int[4];
+    private readonly int[] _ids = new int[5];
     private bool _disposed;
 
     public HotkeyService(DiagnosticLogger logger)

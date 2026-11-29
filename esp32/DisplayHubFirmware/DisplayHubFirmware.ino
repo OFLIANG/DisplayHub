@@ -90,6 +90,17 @@ bool clockInitialized = false;
 String renderedSceneId;
 String lastClockP, lastClockM1, lastClockM2, lastClockM3, lastClockMode;
 
+// Maimemo study card is rendered on the PC (Chinese fonts live there) and
+// sent as a 240x240 1-bit bitmap. 7200 bytes = 30 bytes per row.
+#define STUDY_IMAGE_BYTES 7200
+#define STUDY_IMAGE_CHUNK 96
+static uint8_t studyImage[STUDY_IMAGE_BYTES];
+bool studyImageValid = false;
+uint16_t studyImageExpected = 0;
+uint16_t studyImageReceived = 0;
+uint32_t studyImageSeq = 0;
+String studyPhase = "prompt";
+
 // Gradient LUT for progress bar (216 entries, #35C977 -> #18A65B)
 uint16_t gradientLut[216];
 
@@ -1103,6 +1114,53 @@ void applyDisplayJson(String body) {
   Serial.println(mirrorY);
 }
 
+void drawStudyImage() {
+  if (!displayReady || !studyImageValid) {
+    drawWaitingScene();
+    return;
+  }
+
+  // 1-bit bitmap, MSB first, one byte per 8 horizontal pixels.
+  display.drawBitmap(0, 0, studyImage, SCREEN_WIDTH, SCREEN_HEIGHT, ST77XX_WHITE);
+  clockInitialized = false;
+  renderedSceneId = "maimemo";
+}
+
+void sendStudyKey(const char* key) {
+  Serial.print("EVENT {\"v\":3,\"op\":\"key\",\"module\":\"maimemo\",\"key\":\"");
+  Serial.print(key);
+  Serial.println("\"}");
+}
+
+int base64Value(char c) {
+  if (c >= 'A' && c <= 'Z') return c - 'A';
+  if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+  if (c >= '0' && c <= '9') return c - '0' + 52;
+  if (c == '+') return 62;
+  if (c == '/') return 63;
+  return -1;
+}
+
+int decodeBase64(const char* input, uint8_t* output, int maxLength) {
+  int value = 0;
+  int bits = 0;
+  int written = 0;
+  for (const char* p = input; *p != '\0'; p++) {
+    if (*p == '=') break;
+    int digit = base64Value(*p);
+    if (digit < 0) continue;
+    value = (value << 6) | digit;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      if (written < maxLength) {
+        output[written++] = (uint8_t)((value >> bits) & 0xFF);
+      }
+    }
+  }
+  return written;
+}
+
 void drawActiveScene() {
   if (!displayReady) {
     return;
@@ -1138,6 +1196,8 @@ void drawActiveScene() {
     drawClockScene(*scene);
   } else if (scene->id == "system") {
     drawSystemScene(*scene);
+  } else if (scene->id == "maimemo") {
+    drawStudyImage();
   } else {
     drawWaitingScene();
   }
@@ -1156,6 +1216,60 @@ void applySceneJson(String body) {
 
   String op = doc["op"] | "scene";
   String id = doc["id"] | "";
+
+  if (op == "image") {
+    int length = doc["len"] | 0;
+    Serial.print("IMG_HEADER ");
+    Serial.println(length);
+    studyImageExpected = (uint16_t)constrain(length, 0, STUDY_IMAGE_BYTES);
+    studyImageReceived = 0;
+    studyImageValid = false;
+    studyImageSeq = doc["seq"] | 0;
+    studyPhase = String((const char*)(doc["phase"] | "prompt"));
+    SceneData* studyScene = ensureScene("maimemo");
+    if (studyScene != nullptr) {
+      studyScene->valid = true;
+      studyScene->p = "";
+    }
+    if (activeScene == "maimemo") {
+      drawWaitingScene();
+    }
+    return;
+  }
+
+  if (op == "imgdata") {
+    int index = doc["idx"] | -1;
+    const char* data = doc["data"] | "";
+    if (index < 0 || data[0] == '\0') {
+      return;
+    }
+
+    int offset = index * STUDY_IMAGE_CHUNK;
+    if (offset < 0 || offset >= STUDY_IMAGE_BYTES) {
+      return;
+    }
+
+    int decoded = decodeBase64(
+      data,
+      studyImage + offset,
+      min(STUDY_IMAGE_CHUNK, STUDY_IMAGE_BYTES - offset));
+    studyImageReceived += decoded;
+    if (index % 10 == 0 || studyImageReceived >= studyImageExpected) {
+      Serial.print("IMG_RX ");
+      Serial.print(index);
+      Serial.print(" ");
+      Serial.println(studyImageReceived);
+    }
+    if (studyImageReceived >= studyImageExpected &&
+        studyImageExpected == STUDY_IMAGE_BYTES) {
+      studyImageValid = true;
+      Serial.println("IMG_DONE");
+      if (activeScene == "maimemo") {
+        drawStudyImage();
+      }
+    }
+    return;
+  }
 
   if (op == "select") {
     if (id.length() > 0) {
@@ -1735,6 +1849,7 @@ void startConfigPortal(String reason) {
 }
 
 void setup() {
+  Serial.setRxBufferSize(4096);
   Serial.begin(115200);
   delay(1000);
 
@@ -1787,6 +1902,9 @@ void loop() {
       Serial.println("PONG");
     } else if (command == "time" || command == "TIME") {
       printLocalClock();
+    } else if (command == "version" || command == "VERSION") {
+      Serial.print("VERSION ");
+      Serial.println(FIRMWARE_VERSION);
     } else if (command.startsWith("{")) {
       applySceneJson(command);
     }
@@ -1828,8 +1946,27 @@ void loop() {
     bootDown = true;
     bootAt = millis();
   } else if (lastBoot == LOW && bootNow == HIGH) {
-    if (bootDown && millis() - bootAt >= 60) {
-      cycleScene();
+    if (bootDown) {
+      unsigned long held = millis() - bootAt;
+      if (activeScene == "maimemo") {
+        if (held >= 2800) {
+          cycleScene();
+        } else if (held >= 1800) {
+          sendStudyKey("forget");
+          studyPhase = "prompt";
+        } else if (held >= 800) {
+          sendStudyKey("vague");
+          studyPhase = "prompt";
+        } else if (studyPhase == "answer") {
+          sendStudyKey("know");
+          studyPhase = "prompt";
+        } else {
+          sendStudyKey("reveal");
+          studyPhase = "answer";
+        }
+      } else if (held >= 60) {
+        cycleScene();
+      }
     }
     bootDown = false;
   }

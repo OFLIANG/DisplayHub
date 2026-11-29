@@ -15,7 +15,8 @@ public static class SceneCatalog
         new SceneDescriptor("clock", "时钟 / 日期", "CLOCK", "Ctrl+Alt+1"),
         new SceneDescriptor("system", "电脑状态", "SYSTEM", "Ctrl+Alt+2"),
         new SceneDescriptor("deepseek", "DeepSeek 费用", "DEEPSEEK", "Ctrl+Alt+3"),
-        new SceneDescriptor("codex", "Codex 配额", "CODEX", "Ctrl+Alt+4")
+        new SceneDescriptor("codex", "Codex 配额", "CODEX", "Ctrl+Alt+4"),
+        new SceneDescriptor("maimemo", "墨墨背单词", "MAIMEMO", "Ctrl+Alt+5")
     };
 
     public static SceneDescriptor? Find(string id) =>

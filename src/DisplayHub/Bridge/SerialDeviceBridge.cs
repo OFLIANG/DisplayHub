@@ -38,6 +38,7 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
 
     public event EventHandler? Connected;
     public event EventHandler<string>? DeviceSceneChanged;
+    public event EventHandler<string>? DeviceKeyEvent;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
@@ -81,6 +82,49 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
                 return Task.FromResult(false);
             }
         }
+    }
+
+    public async Task<bool> PushImageAsync(
+        byte[] mono,
+        string phase,
+        uint sequence,
+        CancellationToken cancellationToken)
+    {
+        const int chunkSize = 96;
+        const int expected = 240 * 240 / 8;
+        if (mono.Length != expected)
+        {
+            return false;
+        }
+
+        var header =
+            $"{{\"v\":3,\"op\":\"image\",\"id\":\"maimemo\",\"len\":{expected}," +
+            $"\"chunk\":{chunkSize},\"seq\":{sequence},\"phase\":\"{phase}\"}}";
+        if (!await PushJsonAsync(header, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        var chunks = (mono.Length + chunkSize - 1) / chunkSize;
+        for (var index = 0; index < chunks; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var offset = index * chunkSize;
+            var length = Math.Min(chunkSize, mono.Length - offset);
+            var base64 = Convert.ToBase64String(mono, offset, length);
+            var line =
+                $"{{\"v\":3,\"op\":\"imgdata\",\"idx\":{index},\"data\":\"{base64}\"}}";
+            if (!await PushJsonAsync(line, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            // The ESP32 parser needs time to drain each JSON line at 115200
+            // baud; 10 ms was too aggressive and could drop image chunks.
+            await Task.Delay(28, cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
     }
 
     public async Task PauseForFlashAsync()
@@ -269,20 +313,50 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
 
     private void HandleLine(string line)
     {
-        const string prefix = "STATE ";
-        if (!line.StartsWith(prefix, StringComparison.Ordinal))
+        if (line.StartsWith("IMG_", StringComparison.Ordinal) ||
+            line.StartsWith("VERSION ", StringComparison.Ordinal) ||
+            line.StartsWith("Scene selected:", StringComparison.Ordinal))
+        {
+            _logger.Info("serial_debug", new Dictionary<string, string?>
+            {
+                ["status"] = line
+            });
+        }
+
+        const string statePrefix = "STATE ";
+        if (line.StartsWith(statePrefix, StringComparison.Ordinal))
+        {
+            var stateJson = line[statePrefix.Length..];
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(stateJson);
+                if (document.RootElement.TryGetProperty("id", out var id) &&
+                    id.GetString() is { Length: > 0 } scene)
+                {
+                    DeviceSceneChanged?.Invoke(this, scene);
+                }
+            }
+            catch
+            {
+            }
+
+            return;
+        }
+
+        const string eventPrefix = "EVENT ";
+        if (!line.StartsWith(eventPrefix, StringComparison.Ordinal))
         {
             return;
         }
 
-        var json = line[prefix.Length..];
+        var eventJson = line[eventPrefix.Length..];
         try
         {
-            using var document = System.Text.Json.JsonDocument.Parse(json);
-            if (document.RootElement.TryGetProperty("id", out var id) &&
-                id.GetString() is { Length: > 0 } scene)
+            using var document = System.Text.Json.JsonDocument.Parse(eventJson);
+            if (document.RootElement.TryGetProperty("key", out var key) &&
+                key.GetString() is { Length: > 0 } pressed)
             {
-                DeviceSceneChanged?.Invoke(this, scene);
+                DeviceKeyEvent?.Invoke(this, pressed);
             }
         }
         catch
