@@ -79,6 +79,44 @@ DisplayHub
 - 过期后重新获取
 - 适合 0.4.0 原型
 
+### 3.1.4 官方 API 不返回内置中文释义
+
+实测（个人 Token，已开启自动同步）：
+
+```text
+GET /study/get_study_progress       成功，total=300
+POST /study/get_today_items         成功，返回未完成单词拼写
+POST /study/query_study_records     成功，计划单词数 641
+GET /vocabulary?spelling=relation   成功，只返回 id + spelling
+GET /interpretations?voc_id=...     成功，但返回空数组
+GET /phrases?voc_id=...             成功，但返回空数组
+```
+
+结论：
+
+- Open API 能返回**单词拼写、学习进度、计划记录**
+- `/interpretations` 只返回用户自定义释义，不返回墨墨内置中文释义
+- 不能只靠 API 在硬件上显示“墨墨官方释义”
+
+因此最终显示方案改为：
+
+```text
+当前词/释义：优先读取官方 App/网页当前卡片
+进度/队列：Open API
+兜底：本地词典
+```
+
+电脑端增加 `IStudyCardSource` 抽象：
+
+| 实现 | 用途 |
+|---|---|
+| `WebDomStudyCardSource` | 墨墨网页版，直接读 DOM，最稳 |
+| `WindowsUiaStudyCardSource` | Windows 客户端，UI Automation |
+| `OcrStudyCardSource` | 前两者不可用时的 OCR 兜底 |
+| `LocalDictionaryStudyCardSource` | 完全离线兜底，释义可能与墨墨不同 |
+
+硬件仍然只显示 PC 渲染的 240×240 图像，不直接依赖 API 释义。
+
 ### 3.2 对外分发：才需要「新建应用」
 
 - 应用模板：**后端应用**
@@ -185,6 +223,15 @@ reveal / know / vague / forget / undo / prev / next / speak
 - ESP32 只负责显示，不处理字体
 
 这样中文、音标、例句、排版都在 PC 侧解决，模块之间保持低耦合。
+
+释义来源优先级：
+
+1. 官方网页版当前卡片 DOM（推荐 MVP）
+2. Windows 客户端 UI Automation
+3. OCR 兜底
+4. 本地词典兜底（界面标注“本地释义”）
+
+Open API 只提供单词拼写/进度/计划，不提供内置中文释义。
 
 ## 6. 硬件按键：最终只使用 BOOT 一个键
 
