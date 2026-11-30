@@ -224,6 +224,7 @@ public partial class App : System.Windows.Application
 
         _scenes = new SceneStore();
         _maimemoModule = new MaimemoModule(_serialBridge, _logger);
+        _maimemoModule.SetMuted(_settingsStore.Current.MaimemoMuted);
         _moduleHost = new ModuleHost(
             _scenes,
             _serialBridge,
@@ -253,6 +254,7 @@ public partial class App : System.Windows.Application
             pusher: _scenePusher,
             clock: _clock);
         _tray.SetScenes(SceneCatalog.All, _scenes.ActiveId);
+        _tray.SetMaimemoMuted(_settingsStore.Current.MaimemoMuted);
 
         WireEvents();
         _tray.Update(_coordinator.CurrentState);
@@ -306,6 +308,7 @@ public partial class App : System.Windows.Application
         }
         _tray!.RefreshRequested += OnRefreshRequested;
         _tray.WebRequested += OnWebRequested;
+        _tray.MaimemoMuteChanged += OnMaimemoMuteChanged;
         _tray.SettingsRequested += OnSettingsRequested;
         _tray.ShortcutsRequested += OnShortcutsRequested;
         _tray.ExitRequested += OnExitRequested;
@@ -348,6 +351,7 @@ public partial class App : System.Windows.Application
         {
             _tray.RefreshRequested -= OnRefreshRequested;
             _tray.WebRequested -= OnWebRequested;
+            _tray.MaimemoMuteChanged -= OnMaimemoMuteChanged;
             _tray.SettingsRequested -= OnSettingsRequested;
             _tray.ShortcutsRequested -= OnShortcutsRequested;
             _tray.ExitRequested -= OnExitRequested;
@@ -464,6 +468,21 @@ public partial class App : System.Windows.Application
     }
 
     private void OnSceneSelected(object? sender, string id) => _scenes?.Activate(id);
+
+    private void OnMaimemoMuteChanged(object? sender, EventArgs e)
+    {
+        if (_settingsStore is null || _tray is null)
+        {
+            return;
+        }
+
+        var updated = _settingsStore.Current with
+        {
+            MaimemoMuted = _tray.MaimemoMuted
+        };
+        _settingsStore.Save(updated);
+        _maimemoModule?.SetMuted(updated.MaimemoMuted);
+    }
 
     private async void OnWebRequested(object? sender, EventArgs e)
     {

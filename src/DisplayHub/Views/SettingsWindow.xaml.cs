@@ -470,7 +470,8 @@ public partial class SettingsWindow : Window
                     1 => "flip",
                     2 => "analog",
                     _ => "tech"
-                });
+                },
+                _settingsStore.Current.MaimemoMuted);
             _settingsStore.Save(settings);
             _clock.Update();
             _deviceBridge.ReloadSettings();

@@ -15,7 +15,8 @@ public sealed record DeviceSettings(
     bool MirrorX = false,
     bool MirrorY = false,
     string Theme = "light",
-    string ClockMode = "tech")
+    string ClockMode = "tech",
+    bool MaimemoMuted = true)
 {
     public static DeviceSettings Default { get; } =
         new(

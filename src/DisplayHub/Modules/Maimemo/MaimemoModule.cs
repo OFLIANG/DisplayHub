@@ -40,6 +40,8 @@ public sealed class MaimemoModule : IDisplayModule
     public string DisplayName => "墨墨背单词";
     public bool IsWebRunning => _web.IsRunning;
     public bool IsManualWindowVisible => _web.IsManuallyVisible;
+
+    public void SetMuted(bool muted) => _web.SetMuted(muted);
     public ScenePacket Placeholder => new(
         "maimemo",
         "STUDY",

@@ -25,6 +25,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
     private bool _started;
     private bool _loginVisible;
     private bool _manualVisible;
+    private bool _muted = true;
     private bool _consentAccepted;
     private bool _autoAccepting;
     private string _lastUrl = string.Empty;
@@ -48,6 +49,17 @@ public sealed class MaimemoWebHost : IAsyncDisposable
     public bool IsRunning => _webView is not null;
     public bool IsVisible => _window?.IsVisible == true;
     public bool IsManuallyVisible => _manualVisible && _window?.IsVisible == true;
+    public bool IsMuted => _muted;
+
+    public void SetMuted(bool muted) => Invoke(() =>
+    {
+        _muted = muted;
+        if (_webView?.CoreWebView2 is { } core)
+        {
+            core.IsMuted = muted;
+        }
+    });
+
     public string LastUrl => MaskUrl(_lastUrl);
     public string LastTitle => _lastTitle;
 
@@ -97,6 +109,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.IsZoomControlEnabled = false;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        core.IsMuted = _muted;
 
         core.WebMessageReceived += OnWebMessageReceived;
         core.SourceChanged += OnSourceChanged;
