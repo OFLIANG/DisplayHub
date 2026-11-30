@@ -1,5 +1,7 @@
 # DisplayHub 0.3.0 性能记录
 
+**简体中文** · [English](PERFORMANCE.en.md)
+
 ## 结论
 
 在同一台 Windows 机器、同一块 ESP32-C3（COM3 串口连接）、同一套场景配置下，空闲 20 秒采样：

@@ -1,5 +1,7 @@
 # Security
 
+**简体中文** · [English](SECURITY.en.md)
+
 ## 不会收集你的数据
 
 DisplayHub 没有后端服务器。API Key、余额和本机用量都留在你的电脑上：

@@ -1,5 +1,7 @@
 # Contributing
 
+**简体中文** · [English](CONTRIBUTING.en.md)
+
 感谢你愿意改进 DisplayHub。
 
 ## 开发环境

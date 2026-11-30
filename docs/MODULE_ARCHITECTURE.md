@@ -1,5 +1,7 @@
 # 模块架构与三端同步
 
+**简体中文** · [English](MODULE_ARCHITECTURE.en.md)
+
 ## 一、模块边界
 
 所有显示功能实现 `IDisplayModule`：

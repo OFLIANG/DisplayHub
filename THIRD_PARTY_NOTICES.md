@@ -1,5 +1,7 @@
 # Third-party notices
 
+**English** · [简体中文](THIRD_PARTY_NOTICES.zh.md)
+
 DisplayHub is source-available under the PolyForm Noncommercial License 1.0.0
 and is not licensed for commercial use. It bundles or uses third-party
 components with their own licenses.
