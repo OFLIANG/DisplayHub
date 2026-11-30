@@ -166,6 +166,11 @@ uint16_t COLOR_AMBER = rgb565(217, 119, 6);    // #D97706 琥珀
 uint16_t COLOR_RED = rgb565(220, 38, 38);      // #DC2626 红色
 uint16_t COLOR_BLUE = rgb565(37, 99, 235);     // #2563EB 蓝色
 
+// Study markers are fixed colors, independent of the page theme.
+uint16_t COLOR_MARK_KNOW = rgb565(245, 158, 11);   // #F59E0B orange
+uint16_t COLOR_MARK_VAGUE = rgb565(236, 72, 153);  // #EC4899 pink
+uint16_t COLOR_MARK_FORGET = rgb565(139, 92, 246); // #8B5CF6 purple
+
 uint16_t percentColor(int percent) {
   if (percent >= 60) return COLOR_GREEN;
   if (percent >= 30) return COLOR_AMBER;
@@ -1151,13 +1156,13 @@ void drawStudyImage() {
   display.fillScreen(COLOR_BG);
   display.fillRoundRect(4, 4, 232, 232, 10, COLOR_CARD);
   display.drawBitmap(0, 0, studyImage, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_TEXT);
-  display.drawBitmap(0, 0, studyImage + STUDY_MASK_BYTES, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_TEXT);
+  display.drawBitmap(0, 0, studyImage + STUDY_MASK_BYTES, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLUE);
   if (studyRating == "know") {
-    display.fillCircle(studyDotX, studyDotY, 6, COLOR_GREEN);
+    display.fillCircle(studyDotX, studyDotY, 6, COLOR_MARK_KNOW);
   } else if (studyRating == "vague") {
-    display.fillCircle(studyDotX, studyDotY, 6, COLOR_AMBER);
+    display.fillCircle(studyDotX, studyDotY, 6, COLOR_MARK_VAGUE);
   } else if (studyRating == "forget") {
-    display.fillCircle(studyDotX, studyDotY, 6, COLOR_RED);
+    display.fillCircle(studyDotX, studyDotY, 6, COLOR_MARK_FORGET);
   }
   clockInitialized = false;
   renderedSceneId = "maimemo";

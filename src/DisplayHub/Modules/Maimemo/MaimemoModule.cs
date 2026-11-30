@@ -24,6 +24,7 @@ public sealed class MaimemoModule : IDisplayModule
     private DateTime _sessionRatingDate = DateTime.MinValue;
     private string _dotRating = string.Empty;
     private string _dotWord = string.Empty;
+    private string _currentPhase = "loading";
     private uint _sequence;
     private bool _active;
     private bool _placeholderSent;
@@ -51,6 +52,7 @@ public sealed class MaimemoModule : IDisplayModule
         }
 
         _active = true;
+        _currentPhase = "loading";
         _sessionRating = string.Empty;
         _sessionRatedWord = string.Empty;
         _sessionRatingDate = DateTime.MinValue;
@@ -86,6 +88,7 @@ public sealed class MaimemoModule : IDisplayModule
         _lifetime = null;
         _lastFingerprint = string.Empty;
         _placeholderSent = false;
+        _currentPhase = "loading";
         _sessionRating = string.Empty;
         _sessionRatedWord = string.Empty;
         _sessionRatingDate = DateTime.MinValue;
@@ -115,6 +118,18 @@ public sealed class MaimemoModule : IDisplayModule
 
         if (key is "know" or "vague" or "forget")
         {
+            if (!string.Equals(_currentPhase, "answer", StringComparison.OrdinalIgnoreCase))
+            {
+                // First press on a folded card only reveals the definition.
+                // It must not rate the word or advance.
+                _dotRating = string.Empty;
+                _dotWord = string.Empty;
+                await _web.PerformStudyActionAsync("reveal").ConfigureAwait(false);
+                await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+                await SendCardAsync(cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             _sessionRating = key;
             _sessionRatedWord = _currentWord;
             _sessionRatingDate = DateTime.Today;
@@ -204,6 +219,7 @@ public sealed class MaimemoModule : IDisplayModule
         }
 
         _currentWord = card.Word;
+        _currentPhase = card.Phase;
         var effectiveRating =
             !string.IsNullOrWhiteSpace(_dotRating) &&
             _sessionRatingDate.Date == DateTime.Today &&
@@ -226,7 +242,7 @@ public sealed class MaimemoModule : IDisplayModule
         }
 
         var image = MaimemoCardRenderer.Render(card);
-        var dot = MaimemoCardRenderer.GetDotPosition(card.Word);
+        var dot = MaimemoCardRenderer.GetDotPosition(card.Progress);
         var sequence = ++_sequence;
         var imageOk = await serial.PushImageAsync(
             image,

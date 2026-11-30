@@ -93,23 +93,18 @@ public static class MaimemoCardRenderer
             string.Join(" ", exampleLines));
     }
 
-    public static (int X, int Y) GetDotPosition(string word)
+    public static (int X, int Y) GetDotPosition(string progress)
     {
-        if (string.IsNullOrWhiteSpace(word))
-        {
-            return (0, 0);
-        }
-
         using var bitmap = new Bitmap(1, 1);
         using var graphics = Graphics.FromImage(bitmap);
         using var font = new Font(
-            "Microsoft YaHei UI",
-            word.Length > 12 ? 30 : 40,
-            FontStyle.Bold,
+            "Consolas",
+            16,
+            FontStyle.Regular,
             GraphicsUnit.Pixel);
-        var width = graphics.MeasureString(word, font).Width;
-        var wordLeft = (240 - width) / 2;
-        return ((int)Math.Max(8, wordLeft - 16), 64);
+        var width = graphics.MeasureString(progress, font).Width;
+        var progressLeft = 240 - width - 12;
+        return ((int)Math.Max(8, progressLeft - 16), 16);
     }
 
     public static byte[] Render(MaimemoCard card)
