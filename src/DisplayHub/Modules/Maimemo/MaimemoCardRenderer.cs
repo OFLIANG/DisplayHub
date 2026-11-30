@@ -124,9 +124,33 @@ public static class MaimemoCardRenderer
 
         using var brandFont = new Font("Microsoft YaHei UI", 16, FontStyle.Regular, GraphicsUnit.Pixel);
         using var progressFont = new Font("Consolas", 16, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var phoneticFont = new Font("Consolas", 20, FontStyle.Regular, GraphicsUnit.Pixel);
         using var bodyFont = new Font("Microsoft YaHei UI", 22, FontStyle.Regular, GraphicsUnit.Pixel);
         using var smallFont = new Font("Microsoft YaHei UI", 15, FontStyle.Regular, GraphicsUnit.Pixel);
+
+        var phoneticText = string.Join(
+            " ",
+            card.Phonetic.Split(
+                ['\r', '\n', '\t'],
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        Font? selectedPhoneticFont = null;
+        for (var size = 20; size >= 13; size--)
+        {
+            var candidate = new Font(
+                "Consolas",
+                size,
+                FontStyle.Regular,
+                GraphicsUnit.Pixel);
+            if (primaryGraphics.MeasureString(phoneticText, candidate).Width <= width - 24)
+            {
+                selectedPhoneticFont = candidate;
+                break;
+            }
+
+            candidate.Dispose();
+        }
+
+        using var phoneticFont = selectedPhoneticFont ??
+            new Font("Consolas", 13, FontStyle.Regular, GraphicsUnit.Pixel);
 
         Font? selectedWordFont = null;
         var wordLines = new List<string>();
@@ -179,7 +203,7 @@ public static class MaimemoCardRenderer
         var wordBlockHeight = wordLines.Count * wordLineHeight;
         var phoneticY = wordTop + wordBlockHeight + 2;
         var dividerY = phoneticY + 30;
-        DrawCentered(primaryGraphics, card.Phonetic, phoneticFont, dim, phoneticY);
+        DrawCentered(primaryGraphics, phoneticText, phoneticFont, dim, phoneticY);
         accentGraphics.DrawLine(Pens.White, 24, dividerY, width - 24, dividerY);
 
         var contentY = Math.Min(dividerY + 10, 168f);
