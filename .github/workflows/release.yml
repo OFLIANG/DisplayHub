@@ -1,0 +1,54 @@
+name: Release 1.0.0
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish Windows application
+        shell: pwsh
+        run: |
+          dotnet publish src/DisplayHub/DisplayHub.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -o publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Create software package
+        shell: pwsh
+        run: |
+          Compress-Archive `
+            -Path publish/DisplayHub.exe, README.md, LICENSE, THIRD_PARTY_NOTICES.md, docs `
+            -DestinationPath DisplayHub-1.0.0-win-x64.zip `
+            -CompressionLevel Optimal
+
+      - name: Create source package
+        shell: pwsh
+        run: |
+          git archive --format=zip --output=DisplayHub-1.0.0-source.zip HEAD
+
+      - name: Upload release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: DisplayHub 1.0.0
+          body_path: .github/release-body.md
+          files: |
+            DisplayHub-1.0.0-win-x64.zip
+            DisplayHub-1.0.0-source.zip
+          fail_on_unmatched_files: true
+          overwrite_files: true
