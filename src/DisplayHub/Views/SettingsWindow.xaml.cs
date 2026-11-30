@@ -24,6 +24,9 @@ public partial class SettingsWindow : Window
     private readonly CredentialStore _credentials;
     private readonly DeepSeekSceneProvider _deepSeek;
     private readonly ClockSceneProvider _clock;
+    private readonly ShortcutSettingsStore _shortcutStore;
+    private readonly ShortcutService _shortcutService;
+    private readonly Action<bool>? _maimemoMuteChanged;
     private readonly FirmwareFlasher _firmwareFlasher = new();
     private readonly CancellationToken _applicationToken;
     private bool _disposed;
@@ -39,6 +42,9 @@ public partial class SettingsWindow : Window
         CredentialStore credentials,
         DeepSeekSceneProvider deepSeek,
         ClockSceneProvider clock,
+        ShortcutSettingsStore shortcutStore,
+        ShortcutService shortcutService,
+        Action<bool>? maimemoMuteChanged,
         CancellationToken applicationToken)
     {
         InitializeComponent();
@@ -52,6 +58,9 @@ public partial class SettingsWindow : Window
         _credentials = credentials;
         _deepSeek = deepSeek;
         _clock = clock;
+        _shortcutStore = shortcutStore;
+        _shortcutService = shortcutService;
+        _maimemoMuteChanged = maimemoMuteChanged;
         _applicationToken = applicationToken;
         _bleBridge.ConnectionChanged += OnBleConnectionChanged;
         LoadCurrentSettings();
@@ -88,12 +97,22 @@ public partial class SettingsWindow : Window
             "analog" => 2,
             _ => 0
         };
+        MaimemoMuteCheckBox.IsChecked = settings.MaimemoMuted;
         TransportCombo.SelectedIndex = settings.Transport switch
         {
             TransportMode.HttpOnly => 1,
             TransportMode.BleOnly => 2,
             _ => 0
         };
+    }
+
+    private void OnOpenShortcutsClick(object sender, RoutedEventArgs e)
+    {
+        var window = new ShortcutSettingsWindow(_shortcutStore, _shortcutService)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
     }
 
     private async void OnTestClick(object sender, RoutedEventArgs e)
@@ -471,8 +490,9 @@ public partial class SettingsWindow : Window
                     2 => "analog",
                     _ => "tech"
                 },
-                _settingsStore.Current.MaimemoMuted);
+                MaimemoMuteCheckBox.IsChecked == true);
             _settingsStore.Save(settings);
+            _maimemoMuteChanged?.Invoke(settings.MaimemoMuted);
             _clock.Update();
             _deviceBridge.ReloadSettings();
             StartupRegistration.SetEnabled(StartWithWindowsCheckBox.IsChecked == true);

@@ -54,7 +54,6 @@ public partial class App : System.Windows.Application
     private HotkeyService? _hotkeys;
     private ShortcutSettingsStore? _shortcutStore;
     private ShortcutService? _shortcuts;
-    private ShortcutSettingsWindow? _shortcutWindow;
     private WebControlServer? _web;
     private ModuleHost? _moduleHost;
     private MaimemoModule? _maimemoModule;
@@ -111,11 +110,6 @@ public partial class App : System.Windows.Application
             if (e.Args.Any(arg => string.Equals(arg, "--settings", StringComparison.OrdinalIgnoreCase)))
             {
                 OnSettingsRequested(this, EventArgs.Empty);
-            }
-
-            if (e.Args.Any(arg => string.Equals(arg, "--shortcuts", StringComparison.OrdinalIgnoreCase)))
-            {
-                OnShortcutsRequested(this, EventArgs.Empty);
             }
 
             if (CodexStartupRegistration.ShouldFollowCodex(e.Args))
@@ -254,7 +248,6 @@ public partial class App : System.Windows.Application
             pusher: _scenePusher,
             clock: _clock);
         _tray.SetScenes(SceneCatalog.All, _scenes.ActiveId);
-        _tray.SetMaimemoMuted(_settingsStore.Current.MaimemoMuted);
 
         WireEvents();
         _tray.Update(_coordinator.CurrentState);
@@ -308,9 +301,7 @@ public partial class App : System.Windows.Application
         }
         _tray!.RefreshRequested += OnRefreshRequested;
         _tray.WebRequested += OnWebRequested;
-        _tray.MaimemoMuteChanged += OnMaimemoMuteChanged;
         _tray.SettingsRequested += OnSettingsRequested;
-        _tray.ShortcutsRequested += OnShortcutsRequested;
         _tray.ExitRequested += OnExitRequested;
         _tray.SceneSelected += OnSceneSelected;
         _bleBridge!.DeviceSceneChanged += OnDeviceSceneChanged;
@@ -351,9 +342,7 @@ public partial class App : System.Windows.Application
         {
             _tray.RefreshRequested -= OnRefreshRequested;
             _tray.WebRequested -= OnWebRequested;
-            _tray.MaimemoMuteChanged -= OnMaimemoMuteChanged;
             _tray.SettingsRequested -= OnSettingsRequested;
-            _tray.ShortcutsRequested -= OnShortcutsRequested;
             _tray.ExitRequested -= OnExitRequested;
             _tray.SceneSelected -= OnSceneSelected;
         }
@@ -469,21 +458,6 @@ public partial class App : System.Windows.Application
 
     private void OnSceneSelected(object? sender, string id) => _scenes?.Activate(id);
 
-    private void OnMaimemoMuteChanged(object? sender, EventArgs e)
-    {
-        if (_settingsStore is null || _tray is null)
-        {
-            return;
-        }
-
-        var updated = _settingsStore.Current with
-        {
-            MaimemoMuted = _tray.MaimemoMuted
-        };
-        _settingsStore.Save(updated);
-        _maimemoModule?.SetMuted(updated.MaimemoMuted);
-    }
-
     private async void OnWebRequested(object? sender, EventArgs e)
     {
         try
@@ -580,27 +554,13 @@ public partial class App : System.Windows.Application
                 _credentials!,
                 _deepSeek!,
                 _clock!,
+                _shortcutStore!,
+                _shortcuts!,
+                mute => _maimemoModule?.SetMuted(mute),
                 _lifetimeCancellation.Token);
         }
         _settingsWindow.Show();
         _settingsWindow.Activate();
-    }
-
-    private void OnShortcutsRequested(object? sender, EventArgs e)
-    {
-        if (_shortcutWindow is { IsLoaded: true })
-        {
-            _shortcutWindow.Activate();
-            return;
-        }
-
-        _shortcutWindow = new ShortcutSettingsWindow(_shortcutStore!, _shortcuts!);
-        _shortcutWindow.Show();
-        _shortcutWindow.WindowState = WindowState.Normal;
-        _shortcutWindow.Topmost = true;
-        _shortcutWindow.Topmost = false;
-        _shortcutWindow.Activate();
-        _shortcutWindow.Focus();
     }
 
     private void OnShortcutPressed(object? sender, string action)
