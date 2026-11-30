@@ -27,7 +27,6 @@ public sealed class MaimemoModule : IDisplayModule
     private string _currentPhase = "loading";
     private uint _sequence;
     private bool _active;
-    private bool _manualOpen;
     private bool _placeholderSent;
 
     public MaimemoModule(SerialDeviceBridge? serial, DiagnosticLogger logger)
@@ -49,7 +48,6 @@ public sealed class MaimemoModule : IDisplayModule
 
     public void ShowManualWindow()
     {
-        _manualOpen = true;
         _web.ShowForManual();
     }
 
@@ -57,27 +55,6 @@ public sealed class MaimemoModule : IDisplayModule
     {
         _web.HideForManual();
     }
-
-    public async Task StartManualAsync(CancellationToken cancellationToken)
-    {
-        _manualOpen = true;
-        if (!_web.IsRunning)
-        {
-            await _web.StartAsync(cancellationToken).ConfigureAwait(false);
-        }
-        _web.ShowForManual();
-    }
-
-    public async Task StopManualAsync()
-    {
-        _manualOpen = false;
-        if (!_active)
-        {
-            await _web.StopAsync().ConfigureAwait(false);
-        }
-    }
-
-    public void ClearManualFlag() => _manualOpen = false;
 
     public async Task ActivateAsync(CancellationToken cancellationToken)
     {
@@ -132,10 +109,7 @@ public sealed class MaimemoModule : IDisplayModule
         _sessionRatingDate = DateTime.MinValue;
         _dotRating = string.Empty;
         _dotWord = string.Empty;
-        if (!_manualOpen)
-        {
-            await _web.StopAsync().ConfigureAwait(false);
-        }
+        await _web.StopAsync().ConfigureAwait(false);
     }
 
     public async ValueTask HandleDeviceKeyAsync(string key, CancellationToken cancellationToken)

@@ -594,45 +594,24 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            if (string.Equals(action, "toggle", StringComparison.OrdinalIgnoreCase))
-            {
-                if (string.Equals(
-                        _scenes?.ActiveId,
-                        "maimemo",
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    // Do not leave the feature scene. Toggle only the visibility
-                    // of the synced background window.
-                    if (_maimemoModule?.IsManualWindowVisible == true)
-                    {
-                        _maimemoModule.HideManualWindow();
-                    }
-                    else
-                    {
-                        _maimemoModule?.ShowManualWindow();
-                    }
-
-                    return;
-                }
-
-                if (_maimemoModule?.IsWebRunning == true)
-                {
-                    await _maimemoModule.StopManualAsync().ConfigureAwait(false);
-                }
-                else
-                {
-                    await _maimemoModule!
-                        .StartManualAsync(_lifetimeCancellation.Token)
-                        .ConfigureAwait(false);
-                }
-
-                return;
-            }
-
-            // Study actions belong to the Maimemo module only.
+            // Every Maimemo shortcut is scoped to the Maimemo scene.
             if (!string.Equals(_scenes?.ActiveId, "maimemo", StringComparison.OrdinalIgnoreCase))
             {
                 TryLogInfo("shortcut_ignored", action);
+                return;
+            }
+
+            if (string.Equals(action, "toggle", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_maimemoModule?.IsManualWindowVisible == true)
+                {
+                    _maimemoModule.HideManualWindow();
+                }
+                else
+                {
+                    _maimemoModule?.ShowManualWindow();
+                }
+
                 return;
             }
 

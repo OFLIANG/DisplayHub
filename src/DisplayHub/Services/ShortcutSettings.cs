@@ -57,16 +57,19 @@ public sealed class ShortcutSettingsStore
                 var hasEnter = JsonNode.Parse(json)?["EnterMaimemo"] is not null;
                 var settings = (JsonSerializer.Deserialize<ShortcutSettings>(json) ??
                                 ShortcutSettings.Default).Normalize();
+                var changed = false;
                 if (!hasPrevious)
                 {
                     // Configs written before the previous-word shortcut existed
                     // get the default once; later an explicit empty value is kept.
                     settings = settings with { Previous = ShortcutSettings.Default.Previous };
+                    changed = true;
                 }
 
                 if (!hasFamiliar)
                 {
                     settings = settings with { Familiar = ShortcutSettings.Default.Familiar };
+                    changed = true;
                 }
 
                 if (!hasEnter ||
@@ -78,6 +81,12 @@ public sealed class ShortcutSettingsStore
                     // Ctrl+Alt+M is the default for the reveal action here.
                     // Use a dedicated, non-conflicting toggle by default.
                     settings = settings with { EnterMaimemo = ShortcutSettings.Default.EnterMaimemo };
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    Save(settings);
                 }
 
                 return settings;

@@ -254,8 +254,7 @@ public sealed class ShortcutService : IDisposable
         }
         else
         {
-            // Keep only the global background toggle while outside Maimemo.
-            Apply(_settings);
+            UnregisterAll();
         }
     }
 
@@ -277,7 +276,7 @@ public sealed class ShortcutService : IDisposable
             ("forget", "忘记", settings.Forget, false),
             ("familiar", "熟知", settings.Familiar, false),
             ("previous", "上一个单词", settings.Previous, false),
-            ("toggle", "打开/关闭网页后台", settings.EnterMaimemo, true)
+            ("toggle", "打开/关闭网页后台", settings.EnterMaimemo, false)
         };
 
         var parsed = new List<(ShortcutBinding Binding, string Label, bool Global)>();
@@ -313,6 +312,12 @@ public sealed class ShortcutService : IDisposable
             Errors = errors;
             LogErrors(errors);
             return errors;
+        }
+
+        if (!_moduleActive)
+        {
+            Errors = Array.Empty<string>();
+            return Errors;
         }
 
         UnregisterAll();
