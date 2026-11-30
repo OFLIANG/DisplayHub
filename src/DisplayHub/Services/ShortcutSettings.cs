@@ -11,7 +11,8 @@ public sealed record ShortcutSettings(
     string Forget = "Ctrl+Alt+E",
     string Exit = "Ctrl+Alt+X",
     string EnterMaimemo = "Ctrl+Alt+M",
-    string Previous = "Ctrl+Alt+Z")
+    string Previous = "Ctrl+Alt+Z",
+    string Familiar = "Ctrl+Alt+F")
 {
     public static ShortcutSettings Default { get; } = new();
 
@@ -24,7 +25,8 @@ public sealed record ShortcutSettings(
             Normalize(Forget),
             Normalize(Exit),
             Normalize(EnterMaimemo),
-            Normalize(Previous));
+            Normalize(Previous),
+            Normalize(Familiar));
     }
 
     private static string Normalize(string? value) =>
@@ -51,6 +53,7 @@ public sealed class ShortcutSettingsStore
             {
                 var json = File.ReadAllText(_path);
                 var hasPrevious = JsonNode.Parse(json)?["Previous"] is not null;
+                var hasFamiliar = JsonNode.Parse(json)?["Familiar"] is not null;
                 var settings = (JsonSerializer.Deserialize<ShortcutSettings>(json) ??
                                 ShortcutSettings.Default).Normalize();
                 if (!hasPrevious)
@@ -58,6 +61,11 @@ public sealed class ShortcutSettingsStore
                     // Configs written before the previous-word shortcut existed
                     // get the default once; later an explicit empty value is kept.
                     settings = settings with { Previous = ShortcutSettings.Default.Previous };
+                }
+
+                if (!hasFamiliar)
+                {
+                    settings = settings with { Familiar = ShortcutSettings.Default.Familiar };
                 }
 
                 return settings;

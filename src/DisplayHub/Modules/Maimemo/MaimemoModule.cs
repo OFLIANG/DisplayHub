@@ -104,6 +104,25 @@ public sealed class MaimemoModule : IDisplayModule
             return;
         }
 
+        if (key == "familiar")
+        {
+            if (!string.Equals(_currentPhase, "answer", StringComparison.OrdinalIgnoreCase))
+            {
+                await _web.PerformStudyActionAsync("reveal").ConfigureAwait(false);
+                await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+            }
+
+            _sessionRating = "familiar";
+            _sessionRatedWord = _currentWord;
+            _sessionRatingDate = DateTime.Today;
+            _dotRating = string.Empty;
+            _dotWord = string.Empty;
+            await _web.PressFamiliarAsync().ConfigureAwait(false);
+            await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+            await SendCardAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         if (key == "previous")
         {
             var moved = await _web.TryPreviousWordAsync().ConfigureAwait(false);

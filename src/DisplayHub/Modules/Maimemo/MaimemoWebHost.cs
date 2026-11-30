@@ -501,6 +501,26 @@ public sealed class MaimemoWebHost : IAsyncDisposable
             return await core.ExecuteScriptAsync(script);
         });
 
+    public Task PressFamiliarAsync() => InvokeAsync(async () =>
+    {
+        if (_webView?.CoreWebView2 is not { } core)
+        {
+            return;
+        }
+
+        const string down =
+            "{\"type\":\"keyDown\",\"key\":\"4\",\"code\":\"Digit4\"," +
+            "\"windowsVirtualKeyCode\":52,\"nativeVirtualKeyCode\":52," +
+            "\"text\":\"4\",\"unmodifiedText\":\"4\"}";
+        const string up =
+            "{\"type\":\"keyUp\",\"key\":\"4\",\"code\":\"Digit4\"," +
+            "\"windowsVirtualKeyCode\":52,\"nativeVirtualKeyCode\":52}";
+        await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", down)
+            .ConfigureAwait(true);
+        await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", up)
+            .ConfigureAwait(true);
+    });
+
     public async Task<bool> TryPreviousWordAsync()
     {
         var raw = await ExecuteScriptAsync("""

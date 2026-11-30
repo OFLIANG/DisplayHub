@@ -171,6 +171,7 @@ uint16_t COLOR_BLUE = rgb565(37, 99, 235);     // #2563EB 蓝色
 uint16_t COLOR_MARK_KNOW = rgb565(118, 230, 0);   // displays bright green
 uint16_t COLOR_MARK_VAGUE = rgb565(255, 176, 0);  // displays bright blue
 uint16_t COLOR_MARK_FORGET = rgb565(68, 23, 255); // displays bright red
+uint16_t COLOR_MARK_FAMILIAR = rgb565(247, 85, 168); // displays bright purple
 
 uint16_t percentColor(int percent) {
   if (percent >= 60) return COLOR_GREEN;
@@ -1164,6 +1165,8 @@ void drawStudyImage() {
     display.fillCircle(studyDotX, studyDotY, 6, COLOR_MARK_VAGUE);
   } else if (studyRating == "forget") {
     display.fillCircle(studyDotX, studyDotY, 6, COLOR_MARK_FORGET);
+  } else if (studyRating == "familiar") {
+    display.fillCircle(studyDotX, studyDotY, 6, COLOR_MARK_FAMILIAR);
   }
   clockInitialized = false;
   renderedSceneId = "maimemo";

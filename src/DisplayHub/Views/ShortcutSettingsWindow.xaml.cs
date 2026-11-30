@@ -31,7 +31,7 @@ public partial class ShortcutSettingsWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         LoadSettings(_store.Load());
-        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, PreviousBox, ExitBox })
+        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, FamiliarBox, PreviousBox, ExitBox })
         {
             box.PreviewMouseDown += (_, _) =>
             {
@@ -106,7 +106,7 @@ public partial class ShortcutSettingsWindow : Window
     private void OnManualModeClick(object sender, RoutedEventArgs e)
     {
         _manualMode = !_manualMode;
-        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, PreviousBox, ExitBox })
+        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, FamiliarBox, PreviousBox, ExitBox })
         {
             box.IsReadOnly = !_manualMode;
             box.Cursor = _manualMode ? System.Windows.Input.Cursors.IBeam : System.Windows.Input.Cursors.Hand;
@@ -155,6 +155,7 @@ public partial class ShortcutSettingsWindow : Window
         KnowBox.Text = settings.Know;
         VagueBox.Text = settings.Vague;
         ForgetBox.Text = settings.Forget;
+        FamiliarBox.Text = settings.Familiar;
         PreviousBox.Text = settings.Previous;
         ExitBox.Text = settings.Exit;
         StatusText.Text = "点击输入框后按下组合键。";
@@ -170,7 +171,8 @@ public partial class ShortcutSettingsWindow : Window
             ForgetBox.Text.Trim(),
             ExitBox.Text.Trim(),
             string.Empty,
-            PreviousBox.Text.Trim());
+            PreviousBox.Text.Trim(),
+            FamiliarBox.Text.Trim());
 
         var errors = _service.Apply(settings);
         if (errors.Count > 0)
@@ -202,6 +204,7 @@ public partial class ShortcutSettingsWindow : Window
             (Box: KnowBox, Label: "认识"),
             (Box: VagueBox, Label: "模糊"),
             (Box: ForgetBox, Label: "忘记"),
+            (Box: FamiliarBox, Label: "熟知"),
             (Box: PreviousBox, Label: "上一个单词"),
             (Box: ExitBox, Label: "退出墨墨")
         };
