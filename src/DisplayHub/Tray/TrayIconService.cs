@@ -25,6 +25,8 @@ public sealed class TrayIconService : IDisposable
     private bool _disposed;
     private int? _lastRemaining;
     private BleConnectionState? _bleState;
+    private bool _serialConnected;
+    private string? _serialPort;
     private string? _statusMessage;
     private string? _lastBalloonMessage;
 
@@ -132,6 +134,14 @@ public sealed class TrayIconService : IDisposable
         UpdateCore(_lastRemaining);
     }
 
+    public void UpdateSerialStatus(bool connected, string? portName)
+    {
+        ThrowIfDisposed();
+        _serialConnected = connected;
+        _serialPort = portName;
+        UpdateCore(_lastRemaining);
+    }
+
     public void SetCommandsEnabled(bool enabled)
     {
         ThrowIfDisposed();
@@ -202,34 +212,26 @@ public sealed class TrayIconService : IDisposable
 
     private string BuildTooltip(int? remaining)
     {
-        var quota = remaining is null
-            ? "暂无数据"
-            : $"{remaining}%";
-        var text = $"DisplayHub：{quota}";
-
-        if (!string.IsNullOrWhiteSpace(_statusMessage))
+        _ = remaining;
+        string device;
+        if (_serialConnected)
         {
-            text += $" | {_statusMessage}";
+            device = string.IsNullOrWhiteSpace(_serialPort)
+                ? "设备：USB 已连接"
+                : $"设备：USB {_serialPort} 已连接";
+        }
+        else
+        {
+            device = _bleState switch
+            {
+                BleConnectionState.Connected => "设备：BLE 已连接",
+                BleConnectionState.Connecting => "设备：BLE 连接中",
+                BleConnectionState.Scanning => "设备：BLE 扫描中",
+                _ => "设备：未连接"
+            };
         }
 
-        var ble = _bleState switch
-        {
-            BleConnectionState.Idle => "未启动",
-            BleConnectionState.Scanning => "扫描中...",
-            BleConnectionState.Connecting => "连接中...",
-            BleConnectionState.Connected => "已连接",
-            BleConnectionState.Disconnected => "未连接",
-            BleConnectionState.NotFound => "未发现",
-            BleConnectionState.ConnectFailed => "连接失败",
-            BleConnectionState.Error => "错误",
-            _ => null
-        };
-        if (ble is not null)
-        {
-            text += $" | BLE:{ble}";
-        }
-
-        return Trim(text, MaximumTooltipLength);
+        return Trim($"DisplayHub · {device}", MaximumTooltipLength);
     }
 
     private void TryShowBalloon(MonitorState state)

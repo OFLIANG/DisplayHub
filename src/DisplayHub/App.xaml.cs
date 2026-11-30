@@ -42,6 +42,7 @@ public partial class App : System.Windows.Application
     private HttpDeviceBridge? _deviceBridge;
     private BleDeviceBridge? _bleBridge;
     private SerialDeviceBridge? _serialBridge;
+    private DispatcherTimer? _deviceStatusTimer;
     private DeviceSettingsStore? _settingsStore;
     private CredentialStore? _credentials;
     private BeijingClock? _beijingClock;
@@ -155,6 +156,7 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         TryLogInfo("app_stopped", "stopping");
+        TryCleanupStep(() => _deviceStatusTimer?.Stop());
         TryCleanupStep(_lifetimeCancellation.Cancel);
 
         TryWaitFor(_web?.DisposeAsync().AsTask(), "shutdown_timeout");
@@ -248,6 +250,13 @@ public partial class App : System.Windows.Application
             pusher: _scenePusher,
             clock: _clock);
         _tray.SetScenes(SceneCatalog.All, _scenes.ActiveId);
+        _tray.UpdateSerialStatus(_serialBridge.IsOpen, _serialBridge.PortName);
+        _deviceStatusTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(2)
+        };
+        _deviceStatusTimer.Tick += OnDeviceStatusTick;
+        _deviceStatusTimer.Start();
 
         WireEvents();
         _tray.Update(_coordinator.CurrentState);
@@ -306,6 +315,7 @@ public partial class App : System.Windows.Application
         _tray.SceneSelected += OnSceneSelected;
         _bleBridge!.DeviceSceneChanged += OnDeviceSceneChanged;
         _serialBridge!.DeviceSceneChanged += OnDeviceSceneChanged;
+        _serialBridge.Connected += OnSerialConnected;
         if (_hotkeys is not null)
         {
             _hotkeys.Pressed += OnHotkeyPressed;
@@ -364,6 +374,7 @@ public partial class App : System.Windows.Application
         if (_serialBridge is not null)
         {
             _serialBridge.DeviceSceneChanged -= OnDeviceSceneChanged;
+            _serialBridge.Connected -= OnSerialConnected;
         }
 
         if (_scenes is not null)
@@ -411,8 +422,24 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private void OnBleConnectionChanged(object? sender, BleConnectionState state)
+    private void OnSerialConnected(object? sender, EventArgs e)
     {
+        if (Dispatcher.CheckAccess())
+        {
+            _tray?.UpdateSerialStatus(_serialBridge?.IsOpen == true, _serialBridge?.PortName);
+            return;
+        }
+
+        Dispatcher.BeginInvoke(new Action(() =>
+            _tray?.UpdateSerialStatus(_serialBridge?.IsOpen == true, _serialBridge?.PortName)));
+    }
+
+    private void OnDeviceStatusTick(object? sender, EventArgs e)
+    {
+        _tray?.UpdateSerialStatus(_serialBridge?.IsOpen == true, _serialBridge?.PortName);
+    }
+
+    private void OnBleConnectionChanged(object? sender, BleConnectionState state)    {
         // BLE events are raised from a NimBLE thread; NotifyIcon and the rest of
         // the tray surface must stay on the UI thread.
         if (!Dispatcher.CheckAccess())

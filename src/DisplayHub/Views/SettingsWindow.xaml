@@ -118,9 +118,7 @@
         <Border Grid.Row="0" Background="#0B1220">
             <Grid Margin="26,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Border Width="42" Height="42" CornerRadius="12" Background="#0F766E">
-                        <Image Source="/Assets/EchoMelonCod.png" Width="30" Height="30" />
-                    </Border>
+                    <Image Source="/Assets/EchoMelonCod.png" Width="42" Height="42" />
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Foreground="White" FontSize="23" FontWeight="SemiBold" Text="DisplayHub" />
                         <TextBlock Foreground="#94A3B8" FontSize="11" Margin="0,3,0,0" Text="主控 · 模块 · 设备" />
@@ -140,7 +138,9 @@
                     BorderThickness="0">
 
             <TabItem Header="主控">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
                     <Grid Margin="2,10,2,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -202,43 +202,103 @@
             </TabItem>
 
             <TabItem Header="墨墨背单词">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <Grid Margin="2,10,2,14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                            <Border Style="{StaticResource Card}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
+                    <StackPanel Margin="2,10,2,14">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource SectionTitle}" Text="快捷键" />
+                                        <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                                   Text="仅在墨墨场景注册。点击输入框后按下组合键；离开墨墨立即注销。" />
+                                    </StackPanel>
+                                    <CheckBox x:Name="ManualShortcutCheckBox"
+                                              HorizontalAlignment="Right"
+                                              VerticalAlignment="Top"
+                                              Content="手动输入"
+                                              Checked="OnManualShortcutChanged"
+                                              Unchecked="OnManualShortcutChanged" />
+                                </Grid>
+                                <UniformGrid Columns="2" Margin="0,12,0,0">
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock FontSize="12" Foreground="#475569" Text="显示答案" />
+                                        <TextBox x:Name="RevealBox" Margin="0,5,0,0" IsReadOnly="True"
+                                                 Cursor="Hand" GotFocus="OnShortcutFieldGotFocus" />
+                                    </StackPanel>
+                                    <StackPanel Margin="10,0,0,10">
+                                        <TextBlock FontSize="12" Foreground="#475569" Text="认识" />
+                                        <TextBox x:Name="KnowBox" Margin="0,5,0,0" IsReadOnly="True"
+                                                 Cursor="Hand" GotFocus="OnShortcutFieldGotFocus" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock FontSize="12" Foreground="#475569" Text="模糊" />
+                                        <TextBox x:Name="VagueBox" Margin="0,5,0,0" IsReadOnly="True"
+                                                 Cursor="Hand" GotFocus="OnShortcutFieldGotFocus" />
+                                    </StackPanel>
+                                    <StackPanel Margin="10,0,0,10">
+                                        <TextBlock FontSize="12" Foreground="#475569" Text="忘记" />
+                                        <TextBox x:Name="ForgetBox" Margin="0,5,0,0" IsReadOnly="True"
+                                                 Cursor="Hand" GotFocus="OnShortcutFieldGotFocus" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock FontSize="12" Foreground="#475569" Text="熟知" />
+                                        <TextBox x:Name="FamiliarBox" Margin="0,5,0,0" IsReadOnly="True"
+                                                 Cursor="Hand" GotFocus="OnShortcutFieldGotFocus" />
+                                    </StackPanel>
+                                    <StackPanel Margin="10,0,0,10">
+                                        <TextBlock FontSize="12" Foreground="#475569" Text="上一个单词" />
+                                        <TextBox x:Name="PreviousBox" Margin="0,5,0,0" IsReadOnly="True"
+                                                 Cursor="Hand" GotFocus="OnShortcutFieldGotFocus" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,0">
+                                        <TextBlock FontSize="12" Foreground="#475569" Text="打开/关闭网页后台" />
+                                        <TextBox x:Name="EnterBox" Margin="0,5,0,0" IsReadOnly="True"
+                                                 Cursor="Hand" GotFocus="OnShortcutFieldGotFocus" />
+                                    </StackPanel>
+                                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Bottom">
+                                        <TextBlock x:Name="ShortcutStatusText"
+                                                   FontSize="11" Foreground="#0F766E"
+                                                   TextWrapping="Wrap" Text="点击输入框后按下组合键。" />
+                                    </StackPanel>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,10,0">
                                 <StackPanel>
                                     <TextBlock Style="{StaticResource SectionTitle}" Text="后台网页" />
                                     <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,12"
-                                               Text="与硬件同步的 WebView2 后台开关。快捷键只在墨墨场景生效。" />
+                                               Text="与硬件同步的 WebView2 后台开关。" />
                                     <CheckBox x:Name="MaimemoMuteCheckBox"
                                               Content="默认静音（关闭网页声音）"
                                               IsChecked="True" />
-                                    <Button Content="配置快捷键" Click="OnOpenShortcutsClick"
-                                            Margin="0,16,0,0" HorizontalAlignment="Left" />
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                            <Border Style="{StaticResource Card}">
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="10,0,0,0">
                                 <StackPanel>
-                                    <TextBlock Style="{StaticResource SectionTitle}" Text="快捷键边界" />
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="模块边界" />
                                     <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
                                                Text="学习快捷键仅墨墨场景注册；离开墨墨立即注销，其他模块不受影响。" />
                                     <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0"
                                                Text="「打开/关闭网页后台」同样是墨墨场景快捷键，用于显示或隐藏与硬件同步的网页窗口。" />
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
-                    </Grid>
+                        </Grid>
+                    </StackPanel>
                 </ScrollViewer>
             </TabItem>
 
             <TabItem Header="数据源">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
                     <Grid Margin="2,10,2,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -283,7 +343,9 @@
             </TabItem>
 
             <TabItem Header="显示与固件">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
                     <Grid Margin="2,10,2,14">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

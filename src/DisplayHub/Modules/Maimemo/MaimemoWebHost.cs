@@ -87,7 +87,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
             WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize,
             ShowActivated = false,
-            Title = "DisplayHub 澧ㄥⅷ"
+            Title = "DisplayHub 墨墨"
         };
 
         _webView = new WebView2();

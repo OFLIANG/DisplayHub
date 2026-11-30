@@ -3,6 +3,9 @@ using System.IO.Ports;
 using System.Net.Http;
 using System.Threading;
 using System.Windows;
+using System.Windows.Input;
+using System.Windows.Interop;
+using TextBox = System.Windows.Controls.TextBox;
 using CodexBridge.Bridge;
 using CodexBridge.Providers;
 using CodexBridge.Scenes;
@@ -29,7 +32,14 @@ public partial class SettingsWindow : Window
     private readonly Action<bool>? _maimemoMuteChanged;
     private readonly FirmwareFlasher _firmwareFlasher = new();
     private readonly CancellationToken _applicationToken;
+    private HwndSource? _shortcutSource;
+    private TextBox? _lastEditedShortcutBox;
+    private bool _manualShortcutMode;
+    private bool _shortcutsSaved;
     private bool _disposed;
+
+    private const int WmKeyDown = 0x0100;
+    private const int WmSysKeyDown = 0x0104;
 
     public SettingsWindow(
         DeviceSettingsStore settingsStore,
@@ -63,12 +73,110 @@ public partial class SettingsWindow : Window
         _maimemoMuteChanged = maimemoMuteChanged;
         _applicationToken = applicationToken;
         _bleBridge.ConnectionChanged += OnBleConnectionChanged;
+        _shortcutService.Suspend();
+        Loaded += OnSettingsLoaded;
         LoadCurrentSettings();
         LoadCredentialSettings();
         RefreshWebInfo();
         RefreshFlashPorts();
         UpdateBleStatus(_bleBridge.State);
         UpdateCodexStatus();
+    }
+
+    private void OnSettingsLoaded(object sender, RoutedEventArgs e)
+    {
+        var shortcuts = _shortcutStore.Load();
+        RevealBox.Text = shortcuts.Reveal;
+        KnowBox.Text = shortcuts.Know;
+        VagueBox.Text = shortcuts.Vague;
+        ForgetBox.Text = shortcuts.Forget;
+        FamiliarBox.Text = shortcuts.Familiar;
+        PreviousBox.Text = shortcuts.Previous;
+        EnterBox.Text = shortcuts.EnterMaimemo;
+        ShortcutStatusText.Text = "点击输入框后按下组合键。";
+
+        _shortcutSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
+        _shortcutSource?.AddHook(ShortcutWndProc);
+    }
+
+    private IntPtr ShortcutWndProc(
+        IntPtr hwnd,
+        int message,
+        IntPtr wParam,
+        IntPtr lParam,
+        ref bool handled)
+    {
+        if (_manualShortcutMode ||
+            message is not (WmKeyDown or WmSysKeyDown) ||
+            Keyboard.FocusedElement is not TextBox box ||
+            !IsShortcutBox(box))
+        {
+            return IntPtr.Zero;
+        }
+
+        var key = KeyInterop.KeyFromVirtualKey(wParam.ToInt32());
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or
+            Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.None)
+        {
+            ShortcutStatusText.Text = "继续按主键…";
+            handled = true;
+            return IntPtr.Zero;
+        }
+
+        var text = ShortcutBinding.Format(key, Keyboard.Modifiers);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            ShortcutStatusText.Text = $"无法识别：{key}";
+            handled = true;
+            return IntPtr.Zero;
+        }
+
+        box.Text = text;
+        _lastEditedShortcutBox = box;
+        ShortcutStatusText.Text = $"已录制：{text}";
+        handled = true;
+        return IntPtr.Zero;
+    }
+
+    private bool IsShortcutBox(TextBox box) =>
+        ReferenceEquals(box, RevealBox) ||
+        ReferenceEquals(box, KnowBox) ||
+        ReferenceEquals(box, VagueBox) ||
+        ReferenceEquals(box, ForgetBox) ||
+        ReferenceEquals(box, FamiliarBox) ||
+        ReferenceEquals(box, PreviousBox) ||
+        ReferenceEquals(box, EnterBox);
+
+    private void OnShortcutFieldGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox box)
+        {
+            _lastEditedShortcutBox = box;
+            if (!_manualShortcutMode)
+            {
+                ShortcutStatusText.Text = "现在按下组合键。";
+            }
+        }
+    }
+
+    private void OnManualShortcutChanged(object sender, RoutedEventArgs e)
+    {
+        _manualShortcutMode = ManualShortcutCheckBox.IsChecked == true;
+        foreach (var box in new[]
+                 {
+                     RevealBox, KnowBox, VagueBox, ForgetBox,
+                     FamiliarBox, PreviousBox, EnterBox
+                 })
+        {
+            box.IsReadOnly = !_manualShortcutMode;
+            box.Cursor = _manualShortcutMode
+                ? System.Windows.Input.Cursors.IBeam
+                : System.Windows.Input.Cursors.Hand;
+        }
+
+        ShortcutStatusText.Text = _manualShortcutMode
+            ? "手动输入模式：直接输入组合键文本。"
+            : "按键录制模式：点击输入框后按下组合键。";
     }
 
     private TransportMode SelectedTransport => TransportCombo.SelectedIndex switch
@@ -104,15 +212,6 @@ public partial class SettingsWindow : Window
             TransportMode.BleOnly => 2,
             _ => 0
         };
-    }
-
-    private void OnOpenShortcutsClick(object sender, RoutedEventArgs e)
-    {
-        var window = new ShortcutSettingsWindow(_shortcutStore, _shortcutService)
-        {
-            Owner = this
-        };
-        window.ShowDialog();
     }
 
     private async void OnTestClick(object sender, RoutedEventArgs e)
@@ -454,10 +553,91 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private string ResolveShortcutConflicts()
+    {
+        var entries = new[]
+        {
+            (Box: RevealBox, Label: "显示答案"),
+            (Box: KnowBox, Label: "认识"),
+            (Box: VagueBox, Label: "模糊"),
+            (Box: ForgetBox, Label: "忘记"),
+            (Box: FamiliarBox, Label: "熟知"),
+            (Box: PreviousBox, Label: "上一个单词"),
+            (Box: EnterBox, Label: "打开/关闭网页后台")
+        };
+
+        var groups = new Dictionary<string, List<(TextBox Box, string Label)>>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            var text = entry.Box.Text.Trim();
+            if (string.IsNullOrWhiteSpace(text) ||
+                !ShortcutBinding.TryParse("check", text, out var binding, out _) ||
+                binding is null)
+            {
+                continue;
+            }
+
+            if (!groups.TryGetValue(binding.Display, out var group))
+            {
+                group = [];
+                groups[binding.Display] = group;
+            }
+
+            group.Add((entry.Box, entry.Label));
+        }
+
+        var messages = new List<string>();
+        foreach (var pair in groups.Where(pair => pair.Value.Count > 1))
+        {
+            var group = pair.Value;
+            var winner = _lastEditedShortcutBox is not null &&
+                         group.Any(item => ReferenceEquals(item.Box, _lastEditedShortcutBox))
+                ? group.First(item => ReferenceEquals(item.Box, _lastEditedShortcutBox))
+                : group[^1];
+
+            foreach (var item in group)
+            {
+                if (ReferenceEquals(item.Box, winner.Box))
+                {
+                    continue;
+                }
+
+                item.Box.Text = string.Empty;
+                messages.Add($"「{pair.Key}」已移到「{winner.Label}」，「{item.Label}」需要重新设置");
+            }
+        }
+
+        return string.Join("；", messages);
+    }
+
     private void OnRefreshQrClick(object sender, RoutedEventArgs e) => RefreshWebInfo();
 
     private async void OnSaveClick(object sender, RoutedEventArgs e)
     {
+        var conflictMessage = ResolveShortcutConflicts();
+        var shortcutSettings = new ShortcutSettings(
+            RevealBox.Text.Trim(),
+            KnowBox.Text.Trim(),
+            VagueBox.Text.Trim(),
+            ForgetBox.Text.Trim(),
+            string.Empty,
+            EnterBox.Text.Trim(),
+            PreviousBox.Text.Trim(),
+            FamiliarBox.Text.Trim());
+        var shortcutErrors = _shortcutService.Apply(shortcutSettings);
+        if (shortcutErrors.Count > 0)
+        {
+            ShortcutStatusText.Text = string.Join("；", shortcutErrors);
+            return;
+        }
+
+        _shortcutStore.Save(shortcutSettings);
+        _shortcutsSaved = true;
+        ShortcutStatusText.Text = string.IsNullOrWhiteSpace(conflictMessage)
+            ? "快捷键已保存。"
+            : conflictMessage;
+
         var transport = SelectedTransport;
         var ip = IpTextBox.Text.Trim();
 
@@ -545,6 +725,13 @@ public partial class SettingsWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _disposed = true;
+        _shortcutSource?.RemoveHook(ShortcutWndProc);
+        _shortcutSource = null;
+        if (!_shortcutsSaved && !_shortcutService.IsDisposed)
+        {
+            _shortcutService.Apply(_shortcutStore.Load());
+        }
+
         _bleBridge.ConnectionChanged -= OnBleConnectionChanged;
         base.OnClosed(e);
     }
