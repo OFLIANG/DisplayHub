@@ -27,6 +27,7 @@ public sealed class MaimemoModule : IDisplayModule
     private string _currentPhase = "loading";
     private uint _sequence;
     private bool _active;
+    private bool _manualOpen;
     private bool _placeholderSent;
 
     public MaimemoModule(SerialDeviceBridge? serial, DiagnosticLogger logger)
@@ -38,11 +39,32 @@ public sealed class MaimemoModule : IDisplayModule
 
     public string Id => "maimemo";
     public string DisplayName => "墨墨背单词";
+    public bool IsWebRunning => _web.IsRunning;
     public ScenePacket Placeholder => new(
         "maimemo",
         "STUDY",
         Status: "online",
         Footer: "墨墨背单词");
+
+    public async Task StartManualAsync(CancellationToken cancellationToken)
+    {
+        _manualOpen = true;
+        if (!_web.IsRunning)
+        {
+            await _web.StartAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    public async Task StopManualAsync()
+    {
+        _manualOpen = false;
+        if (!_active)
+        {
+            await _web.StopAsync().ConfigureAwait(false);
+        }
+    }
+
+    public void ClearManualFlag() => _manualOpen = false;
 
     public async Task ActivateAsync(CancellationToken cancellationToken)
     {
@@ -59,7 +81,10 @@ public sealed class MaimemoModule : IDisplayModule
         _dotRating = string.Empty;
         _dotWord = string.Empty;
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        await _web.StartAsync(cancellationToken).ConfigureAwait(false);
+        if (!_web.IsRunning)
+        {
+            await _web.StartAsync(cancellationToken).ConfigureAwait(false);
+        }
         _pollTask = Task.Run(() => PollAsync(_lifetime.Token), CancellationToken.None);
     }
 
@@ -94,7 +119,10 @@ public sealed class MaimemoModule : IDisplayModule
         _sessionRatingDate = DateTime.MinValue;
         _dotRating = string.Empty;
         _dotWord = string.Empty;
-        await _web.StopAsync().ConfigureAwait(false);
+        if (!_manualOpen)
+        {
+            await _web.StopAsync().ConfigureAwait(false);
+        }
     }
 
     public async ValueTask HandleDeviceKeyAsync(string key, CancellationToken cancellationToken)

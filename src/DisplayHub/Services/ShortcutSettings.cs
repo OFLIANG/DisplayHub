@@ -10,7 +10,7 @@ public sealed record ShortcutSettings(
     string Vague = "Ctrl+Alt+W",
     string Forget = "Ctrl+Alt+E",
     string Exit = "Ctrl+Alt+X",
-    string EnterMaimemo = "Ctrl+Alt+M",
+    string EnterMaimemo = "Ctrl+Alt+O",
     string Previous = "Ctrl+Alt+Z",
     string Familiar = "Ctrl+Alt+F")
 {
@@ -71,10 +71,12 @@ public sealed class ShortcutSettingsStore
 
                 if (!hasEnter ||
                     string.IsNullOrWhiteSpace(settings.EnterMaimemo) ||
-                    string.Equals(settings.EnterMaimemo, "Ctrl+M", StringComparison.OrdinalIgnoreCase))
+                    string.Equals(settings.EnterMaimemo, "Ctrl+M", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(settings.EnterMaimemo, "Ctrl+Alt+M", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Ctrl+M is commonly claimed by other applications and
-                    // failed to register; use the safer default for the toggle.
+                    // Ctrl+M is commonly claimed by other applications, and
+                    // Ctrl+Alt+M is the default for the reveal action here.
+                    // Use a dedicated, non-conflicting toggle by default.
                     settings = settings with { EnterMaimemo = ShortcutSettings.Default.EnterMaimemo };
                 }
 
