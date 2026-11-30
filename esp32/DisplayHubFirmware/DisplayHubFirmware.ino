@@ -1151,7 +1151,7 @@ void drawStudyImage() {
   display.fillScreen(COLOR_BG);
   display.fillRoundRect(4, 4, 232, 232, 10, COLOR_CARD);
   display.drawBitmap(0, 0, studyImage, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_TEXT);
-  display.drawBitmap(0, 0, studyImage + STUDY_MASK_BYTES, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLUE);
+  display.drawBitmap(0, 0, studyImage + STUDY_MASK_BYTES, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_TEXT);
   if (studyRating == "know") {
     display.fillCircle(studyDotX, studyDotY, 6, COLOR_GREEN);
   } else if (studyRating == "vague") {

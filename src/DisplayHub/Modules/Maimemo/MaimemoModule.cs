@@ -19,7 +19,11 @@ public sealed class MaimemoModule : IDisplayModule
     private Task? _pollTask;
     private string _lastFingerprint = string.Empty;
     private string _currentWord = string.Empty;
-    private string _rating = string.Empty;
+    private string _sessionRating = string.Empty;
+    private string _sessionRatedWord = string.Empty;
+    private DateTime _sessionRatingDate = DateTime.MinValue;
+    private string _dotRating = string.Empty;
+    private string _dotWord = string.Empty;
     private uint _sequence;
     private bool _active;
     private bool _placeholderSent;
@@ -47,6 +51,11 @@ public sealed class MaimemoModule : IDisplayModule
         }
 
         _active = true;
+        _sessionRating = string.Empty;
+        _sessionRatedWord = string.Empty;
+        _sessionRatingDate = DateTime.MinValue;
+        _dotRating = string.Empty;
+        _dotWord = string.Empty;
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await _web.StartAsync(cancellationToken).ConfigureAwait(false);
         _pollTask = Task.Run(() => PollAsync(_lifetime.Token), CancellationToken.None);
@@ -77,6 +86,11 @@ public sealed class MaimemoModule : IDisplayModule
         _lifetime = null;
         _lastFingerprint = string.Empty;
         _placeholderSent = false;
+        _sessionRating = string.Empty;
+        _sessionRatedWord = string.Empty;
+        _sessionRatingDate = DateTime.MinValue;
+        _dotRating = string.Empty;
+        _dotWord = string.Empty;
         await _web.StopAsync().ConfigureAwait(false);
     }
 
@@ -91,14 +105,25 @@ public sealed class MaimemoModule : IDisplayModule
         {
             await _web.PreviousWordAsync().ConfigureAwait(false);
             await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+            _dotRating = _sessionRatingDate.Date == DateTime.Today
+                ? _sessionRating
+                : string.Empty;
+            _dotWord = _sessionRatedWord;
             await SendCardAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
         if (key is "know" or "vague" or "forget")
         {
-            _rating = key;
+            _sessionRating = key;
+            _sessionRatedWord = _currentWord;
+            _sessionRatingDate = DateTime.Today;
         }
+
+        // The rating dot belongs only to a returned previous word, never to a
+        // freshly advanced/new card.
+        _dotRating = string.Empty;
+        _dotWord = string.Empty;
 
         await _web.PerformStudyActionAsync(key).ConfigureAwait(false);
         await Task.Delay(300, cancellationToken).ConfigureAwait(false);
@@ -129,7 +154,13 @@ public sealed class MaimemoModule : IDisplayModule
         }
     }
 
-    private async Task SendCardAsync(CancellationToken cancellationToken)
+    private Task SendCardAsync(CancellationToken cancellationToken) =>
+        SendCardAsync(cancellationToken, string.Empty, string.Empty);
+
+    private async Task SendCardAsync(
+        CancellationToken cancellationToken,
+        string dotRating,
+        string dotWord)
     {
         if (_serial?.IsOpen != true)
         {
@@ -139,7 +170,8 @@ public sealed class MaimemoModule : IDisplayModule
         await _sendGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await SendCardCoreAsync(cancellationToken).ConfigureAwait(false);
+            await SendCardCoreAsync(cancellationToken, dotRating, dotWord)
+                .ConfigureAwait(false);
         }
         finally
         {
@@ -147,7 +179,10 @@ public sealed class MaimemoModule : IDisplayModule
         }
     }
 
-    private async Task SendCardCoreAsync(CancellationToken cancellationToken)
+    private async Task SendCardCoreAsync(
+        CancellationToken cancellationToken,
+        string dotRating,
+        string dotWord)
     {
         var serial = _serial;
         if (serial is null)
@@ -169,8 +204,14 @@ public sealed class MaimemoModule : IDisplayModule
         }
 
         _currentWord = card.Word;
+        var effectiveRating =
+            !string.IsNullOrWhiteSpace(_dotRating) &&
+            _sessionRatingDate.Date == DateTime.Today &&
+            string.Equals(card.Word, _dotWord, StringComparison.OrdinalIgnoreCase)
+                ? _dotRating
+                : string.Empty;
         var fingerprint =
-            $"{card.Word}|{card.Phase}|{card.Progress}|{card.Definition}|{_rating}";
+            $"{card.Word}|{card.Phase}|{card.Progress}|{card.Definition}|{effectiveRating}";
         if (string.Equals(fingerprint, _lastFingerprint, StringComparison.Ordinal))
         {
             return;
@@ -190,7 +231,7 @@ public sealed class MaimemoModule : IDisplayModule
         var imageOk = await serial.PushImageAsync(
             image,
             card.Phase,
-            _rating,
+            effectiveRating,
             dot.X,
             dot.Y,
             sequence,
