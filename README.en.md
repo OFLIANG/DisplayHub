@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="docs/assets/displayhub-logo.png" width="96" alt="DisplayHub Logo" />
-
 <img src="docs/assets/hardware-scenes.png" width="720" alt="DisplayHub hardware scenes" />
 
 # DisplayHub
