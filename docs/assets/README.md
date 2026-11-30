@@ -13,8 +13,12 @@ panel draws. Panel brightness and colour may vary slightly per ST7789 module.
 ## Hardware
 
 ```text
-hardware-scenes.png        功能场景 2×2
+hardware-scenes.png        六个功能页 2×3（含墨墨与关于）
 hardware-about.png         硬件关于页
+maimemo-prompt.png         墨墨提示态
+maimemo-answer.png         墨墨答案态
+maimemo-next.png           墨墨下一词
+maimemo-demo.gif           墨墨背单词动图
 clock-modes.gif            科技数字 / 翻牌 / 机械表盘
 peak-banner.gif            PEAK / OFF 横幅
 scene-switch.gif           网页点击与硬件同步

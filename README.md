@@ -151,10 +151,23 @@ Windows 托盘工具 + ESP32-C3 固件，支持 USB 串口、BLE 和 2.4G WiFi�
 
 ### 墨墨背单词
 
+<p align="center">
+  <img src="docs/assets/maimemo-prompt.png" width="260" alt="墨墨背单词提示态" />
+  <img src="docs/assets/maimemo-answer.png" width="260" alt="墨墨背单词答案态" />
+</p>
+
+<p align="center">
+  <a href="docs/assets/maimemo-demo.gif">
+    <img src="docs/assets/maimemo-demo.gif" width="420" alt="墨墨背单词同步与评分" />
+  </a>
+</p>
+
 - 硬件显示与 App 同步的单词卡片
 - 音标、释义、进度、评分颜色一致
 - 评分标记只在返回上一词时出现
 - 熟知显示为小型「熟知」标签
+- 长单词自动换行，音标保持一行
+- 中文释义优先保留
 
 ---
 
