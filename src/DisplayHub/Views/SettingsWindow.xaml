@@ -263,6 +263,10 @@
                                                    TextWrapping="Wrap" Text="点击输入框后按下组合键。" />
                                     </StackPanel>
                                 </UniformGrid>
+                                <Button Content="恢复默认快捷键"
+                                        Click="OnResetShortcutsClick"
+                                        Margin="0,10,0,0"
+                                        HorizontalAlignment="Left" />
                             </StackPanel>
                         </Border>
 
@@ -419,6 +423,7 @@
                 <TextBlock VerticalAlignment="Center" Foreground="#64748B" FontSize="11"
                            Text="DisplayHub 0.3.1  ·  模块化设备控制" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="恢复默认" Click="OnResetDefaultsClick" Margin="0,0,8,0" />
                     <Button Content="测试连接" Click="OnTestClick" Margin="0,0,8,0" />
                     <Button Content="立即推送" Click="OnPushNowClick" Margin="0,0,8,0" />
                     <Button Style="{StaticResource PrimaryButton}" Content="保存设置" Click="OnSaveClick" />

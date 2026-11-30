@@ -35,7 +35,6 @@ public partial class SettingsWindow : Window
     private HwndSource? _shortcutSource;
     private TextBox? _lastEditedShortcutBox;
     private bool _manualShortcutMode;
-    private bool _shortcutsSaved;
     private bool _disposed;
 
     private const int WmKeyDown = 0x0100;
@@ -613,6 +612,46 @@ public partial class SettingsWindow : Window
 
     private void OnRefreshQrClick(object sender, RoutedEventArgs e) => RefreshWebInfo();
 
+    private void OnResetDefaultsClick(object sender, RoutedEventArgs e)
+    {
+        var result = System.Windows.MessageBox.Show(
+            this,
+            "恢复连接、显示和墨墨静音的默认值？\n快捷键请在「墨墨背单词」页单独恢复。",
+            "恢复默认设置",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question);
+        if (result != System.Windows.MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        var defaults = DeviceSettings.Default;
+        IpTextBox.Text = defaults.IpAddress;
+        AutoPushCheckBox.IsChecked = defaults.AutoPush;
+        StartWithWindowsCheckBox.IsChecked = false;
+        TransportCombo.SelectedIndex = 0;
+        RotationCombo.SelectedIndex = Math.Clamp(defaults.Rotation, 0, 3);
+        MirrorXCheckBox.IsChecked = defaults.MirrorX;
+        MirrorYCheckBox.IsChecked = defaults.MirrorY;
+        ThemeCombo.SelectedIndex = 0;
+        ClockModeCombo.SelectedIndex = 0;
+        MaimemoMuteCheckBox.IsChecked = defaults.MaimemoMuted;
+        TestResultText.Text = "已填入默认值，点击「保存设置」生效。";
+    }
+
+    private void OnResetShortcutsClick(object sender, RoutedEventArgs e)
+    {
+        var defaults = ShortcutSettings.Default;
+        RevealBox.Text = defaults.Reveal;
+        KnowBox.Text = defaults.Know;
+        VagueBox.Text = defaults.Vague;
+        ForgetBox.Text = defaults.Forget;
+        FamiliarBox.Text = defaults.Familiar;
+        PreviousBox.Text = defaults.Previous;
+        EnterBox.Text = defaults.EnterMaimemo;
+        ShortcutStatusText.Text = "已恢复默认快捷键，点击「保存设置」生效。";
+    }
+
     private async void OnSaveClick(object sender, RoutedEventArgs e)
     {
         var conflictMessage = ResolveShortcutConflicts();
@@ -633,7 +672,7 @@ public partial class SettingsWindow : Window
         }
 
         _shortcutStore.Save(shortcutSettings);
-        _shortcutsSaved = true;
+        _shortcutService.Suspend();
         ShortcutStatusText.Text = string.IsNullOrWhiteSpace(conflictMessage)
             ? "快捷键已保存。"
             : conflictMessage;
@@ -727,8 +766,9 @@ public partial class SettingsWindow : Window
         _disposed = true;
         _shortcutSource?.RemoveHook(ShortcutWndProc);
         _shortcutSource = null;
-        if (!_shortcutsSaved && !_shortcutService.IsDisposed)
+        if (!_shortcutService.IsDisposed)
         {
+            // Restore the last saved set, whether the user saved or cancelled.
             _shortcutService.Apply(_shortcutStore.Load());
         }
 
