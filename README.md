@@ -8,11 +8,13 @@
 
 Windows 托盘工具 + ESP32-C3 固件，支持 USB 串口、BLE 和 2.4G WiFi。
 
+> 源码公开，采用 **PolyForm Noncommercial 1.0.0**：允许个人学习和非商业使用，**禁止商业使用**。
+
 [![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![ESP32](https://img.shields.io/badge/ESP32--C3-Arduino-000000?logo=espressif)](https://www.espressif.com/)
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?logo=windows)](https://www.microsoft.com/windows)
 [![Release](https://img.shields.io/badge/version-1.0.0-0F766E)](https://github.com/OFLIANG/DisplayHub/releases)
-[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial-blue.svg)](LICENSE)
 
 [功能](#功能) · [演示](#演示) · [硬件](#硬件) · [快速开始](#快速开始) · [固件烧录](#固件烧录) · [从源码构建](#从源码构建) · [架构](#架构) · [关于作者](#关于作者)
 
@@ -113,7 +115,39 @@ Windows 托盘工具 + ESP32-C3 固件，支持 USB 串口、BLE 和 2.4G WiFi�
 
 ### Windows 设置
 
-![Windows 设置](docs/assets/settings.png)
+![Windows 设置 - 主控](docs/assets/settings-main.png)
+
+### 模块顺序与场景快捷键
+
+![模块顺序与场景快捷键](docs/assets/settings-modules.png)
+
+可以自定义每个模块的顺序和独立快捷键，保存后同步到设备、托盘和网页。
+
+### 墨墨背单词设置
+
+![墨墨背单词设置](docs/assets/settings-maimemo.png)
+
+- 快捷键内联编辑
+- 默认静音开关
+- 学习快捷键只在墨墨场景注册
+
+### 硬件关于页
+
+<p align="center">
+  <img src="docs/assets/hardware-about.png" width="300" alt="硬件关于页" />
+</p>
+
+### Windows 关于页
+
+![Windows 关于页](docs/assets/settings-about.png)
+
+### 数据源设置
+
+<img src="docs/assets/settings-data.png" width="760" alt="数据源设置" />
+
+### 显示与固件设置
+
+<img src="docs/assets/settings-display.png" width="760" alt="显示与固件设置" />
 
 ### 墨墨背单词
 
@@ -480,7 +514,21 @@ GitHub：[@OFLIANG](https://github.com/OFLIANG)
 
 ## License
 
-MIT License。详见 [LICENSE](LICENSE)。
+本项目采用 **PolyForm Noncommercial License 1.0.0**。
+
+- 源码公开，允许个人学习、研究、教育和非商业项目使用
+- **禁止任何商业使用**
+- 商业使用需要单独获得版权持有人的书面授权
+- 这是 source-available 许可证，不是 OSI 定义的开源许可证
+
+Required Notice:
+
+```text
+Copyright (c) 2026 LeongBro / OFLIANG
+https://github.com/OFLIANG/DisplayHub
+```
+
+完整条款见 [LICENSE](LICENSE)。
 
 ## 第三方
 

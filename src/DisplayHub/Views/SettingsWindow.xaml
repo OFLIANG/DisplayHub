@@ -553,7 +553,7 @@
                                        HorizontalAlignment="Center"
                                        Foreground="#64748B"
                                        FontSize="11"
-                                       Text="DisplayHub 1.0.0  ·  MIT License" />
+                                       Text="DisplayHub 1.0.0  ·  PolyForm Noncommercial 1.0.0" />
                             <Button Content="在硬件显示关于页"
                                     Click="OnShowHardwareAboutClick"
                                     Margin="0,16,0,0" />

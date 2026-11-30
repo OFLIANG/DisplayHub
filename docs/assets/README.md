@@ -1,28 +1,51 @@
-# Hardware preview assets
+# Documentation assets
 
-The four-scene image, clock-mode GIF and peak GIF are **firmware-faithful
-renders**, not photos:
+The hardware images are **firmware-faithful renders**, not photographs:
 
 - Adafruit GFX 5×7 font data
 - Same 240×240 coordinates and text sizes as `DisplayHubFirmware.ino`
 - Real values fetched from the running `/api/state`
 - Black theme palette
 
-They are intentionally generated from the firmware layout so the README
-matches what the panel draws. Panel brightness/color may vary slightly per
-ST7789 module.
+They are generated from the firmware layout so the README matches what the
+panel draws. Panel brightness and colour may vary slightly per ST7789 module.
 
-Real device photos can replace them later, but are not required.
-
-## Files
+## Hardware
 
 ```text
-hardware-scenes.png        four scenes, 2×2
-clock-modes.gif            tech / flip / analog
-peak-banner.gif            PEAK / OFF banner
-scene-switch.gif           real web page + firmware-rendered screen, side by side
-web-control.png            real web page screenshot
-settings.png               real Windows settings screenshot
-leongbro-qr.png            personal website QR
-douyin-demo-card.png       clickable demo-video card
+hardware-scenes.png        功能场景 2×2
+hardware-about.png         硬件关于页
+clock-modes.gif            科技数字 / 翻牌 / 机械表盘
+peak-banner.gif            PEAK / OFF 横幅
+scene-switch.gif           网页点击与硬件同步
 ```
+
+## Windows
+
+```text
+settings.png               主控设置（兼容旧引用）
+settings-main.png          主控
+settings-modules.png       模块顺序与场景快捷键
+settings-maimemo.png       墨墨背单词快捷键与静音
+settings-data.png          DeepSeek / Codex 数据源
+settings-display.png       显示与固件
+settings-about.png         关于页
+web-control.png            网页控制页
+```
+
+## Brand
+
+```text
+luminagogo-logo.png        LuminaGoGo 白色 Logo（透明背景）
+luminagogo-logo-dark.png   README 用深色背景 Logo
+```
+
+## Demo / social
+
+```text
+douyin-demo-card.png
+douyin-video-qr.png
+leongbro-qr.png
+```
+
+旧版 `settings.png` 已替换为 1.0.0 的主控设置页。

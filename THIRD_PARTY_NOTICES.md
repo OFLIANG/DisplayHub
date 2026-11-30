@@ -1,7 +1,8 @@
 # Third-party notices
 
-DisplayHub is MIT licensed, but it bundles or uses third-party components with
-their own licenses.
+DisplayHub is source-available under the PolyForm Noncommercial License 1.0.0
+and is not licensed for commercial use. It bundles or uses third-party
+components with their own licenses.
 
 ## esptool
 
@@ -46,4 +47,5 @@ GNU Lesser General Public License 2.1, Copyright Espressif Systems.
 ## Fonts / images
 
 The hardware screens in `docs/assets` are rendered illustrations of the
-firmware layout, not photographs. The DisplayHub logo is part of this project.
+firmware layout, not photographs. The DisplayHub and LuminaGoGo logos are part
+of this project.
