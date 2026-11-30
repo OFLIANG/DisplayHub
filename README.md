@@ -131,10 +131,9 @@ Windows 托盘工具 + ESP32-C3 固件，支持 USB 串口、BLE 和 2.4G WiFi�
 - 默认静音开关
 - 学习快捷键只在墨墨场景注册
 
-### 硬件关于页
 
 <p align="center">
-  <img src="docs/assets/hardware-about.png" width="300" alt="硬件关于页" />
+ 
 </p>
 
 ### Windows 关于页
@@ -151,10 +150,7 @@ Windows 托盘工具 + ESP32-C3 固件，支持 USB 串口、BLE 和 2.4G WiFi�
 
 ### 墨墨背单词
 
-<p align="center">
-  <img src="docs/assets/maimemo-prompt.png" width="260" alt="墨墨背单词提示态" />
-  <img src="docs/assets/maimemo-answer.png" width="260" alt="墨墨背单词答案态" />
-</p>
+
 
 <p align="center">
   <a href="docs/assets/maimemo-demo.gif">
@@ -386,6 +382,26 @@ build_flags =
     -DARDUINO_USB_MODE=1
     -DARDUINO_USB_CDC_ON_BOOT=1
 ```
+
+### Logo 与关于页图形
+
+关于页 Logo 使用矢量源生成 1-bit XBM：
+
+```text
+docs/assets/luminagogo-logo.svg
+esp32/DisplayHubFirmware/luminagogo-logo.svg
+esp32/DisplayHubFirmware/about_logo.h
+esp32/DisplayHubFirmware/export_logo.py
+```
+
+重新生成：
+
+```powershell
+cd esp32/DisplayHubFirmware
+python export_logo.py
+```
+
+脚本会把 SVG 渲染为 150×150，按 Adafruit_GFX 的 **MSB-first、19 字节行跨度** 打包为 XBM，避免斜纹和错位。
 
 ---
 
