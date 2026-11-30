@@ -93,7 +93,10 @@ public static class MaimemoCardRenderer
             string.Join(" ", exampleLines));
     }
 
-    public static byte[] Render(MaimemoCard card)
+    public static byte[] Render(
+        MaimemoCard card,
+        string feedback = "",
+        string feedbackWord = "")
     {
         const int width = 240;
         const int height = 240;
@@ -114,6 +117,7 @@ public static class MaimemoCardRenderer
         using var phoneticFont = new Font("Consolas", 20, FontStyle.Regular, GraphicsUnit.Pixel);
         using var bodyFont = new Font("Microsoft YaHei UI", 22, FontStyle.Regular, GraphicsUnit.Pixel);
         using var smallFont = new Font("Microsoft YaHei UI", 15, FontStyle.Regular, GraphicsUnit.Pixel);
+        using var feedbackFont = new Font("Microsoft YaHei UI", 13, FontStyle.Regular, GraphicsUnit.Pixel);
 
         using var white = new SolidBrush(Color.White);
         using var dim = new SolidBrush(Color.FromArgb(225, 225, 225));
@@ -135,7 +139,7 @@ public static class MaimemoCardRenderer
                 .Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Select(line => line.Trim()));
             var lines = WrapText(primaryGraphics, definition, bodyFont, width - 24)
-                .Take(3)
+                .Take(string.IsNullOrWhiteSpace(feedback) ? 3 : 2)
                 .ToArray();
             var y = 138f;
             foreach (var line in lines)
@@ -148,6 +152,28 @@ public static class MaimemoCardRenderer
         {
             DrawCentered(primaryGraphics, "请回忆单词发音和释义", bodyFont, white, 145);
             DrawCentered(primaryGraphics, "短按 BOOT 查看释义", smallFont, dim, 193);
+        }
+
+        if (!string.IsNullOrWhiteSpace(feedback))
+        {
+            var label = $"已标记 {feedback}";
+            if (feedback == "上一词")
+            {
+                label = "上一词";
+            }
+
+            accentGraphics.DrawLine(Pens.White, 12, 207, width - 12, 207);
+            accentGraphics.DrawString(label, feedbackFont, white, 12, 216);
+            var labelWidth = accentGraphics.MeasureString(label, feedbackFont).Width;
+            if (!string.IsNullOrWhiteSpace(feedbackWord))
+            {
+                primaryGraphics.DrawString(
+                    " · " + feedbackWord,
+                    feedbackFont,
+                    dim,
+                    12 + labelWidth,
+                    216);
+            }
         }
 
         var result = new byte[width * height / 4];

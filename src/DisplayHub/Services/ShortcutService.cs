@@ -233,6 +233,7 @@ public sealed class ShortcutService : IDisposable
             ("know", "认识", settings.Know),
             ("vague", "模糊", settings.Vague),
             ("forget", "忘记", settings.Forget),
+            ("previous", "上一个单词", settings.Previous),
             ("exit", "退出墨墨", settings.Exit),
             ("enter", "进入墨墨", settings.EnterMaimemo)
         };

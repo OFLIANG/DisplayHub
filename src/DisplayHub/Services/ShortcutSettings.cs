@@ -9,7 +9,8 @@ public sealed record ShortcutSettings(
     string Vague = "Ctrl+Alt+W",
     string Forget = "Ctrl+Alt+E",
     string Exit = "Ctrl+Alt+X",
-    string EnterMaimemo = "Ctrl+Alt+M")
+    string EnterMaimemo = "Ctrl+Alt+M",
+    string Previous = "Ctrl+Alt+Z")
 {
     public static ShortcutSettings Default { get; } = new();
 
@@ -21,7 +22,8 @@ public sealed record ShortcutSettings(
             Normalize(Vague, Default.Vague),
             Normalize(Forget, Default.Forget),
             Normalize(Exit, Default.Exit),
-            Normalize(EnterMaimemo, Default.EnterMaimemo));
+            Normalize(EnterMaimemo, Default.EnterMaimemo),
+            Normalize(Previous, Default.Previous));
     }
 
     private static string Normalize(string? value, string fallback) =>

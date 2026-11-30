@@ -28,7 +28,7 @@ public partial class ShortcutSettingsWindow : Window
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         LoadSettings(_store.Load());
-        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, ExitBox, EnterBox })
+        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, PreviousBox, ExitBox, EnterBox })
         {
             box.PreviewMouseDown += (_, _) =>
             {
@@ -96,7 +96,7 @@ public partial class ShortcutSettingsWindow : Window
     private void OnManualModeClick(object sender, RoutedEventArgs e)
     {
         _manualMode = !_manualMode;
-        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, ExitBox, EnterBox })
+        foreach (var box in new[] { RevealBox, KnowBox, VagueBox, ForgetBox, PreviousBox, ExitBox, EnterBox })
         {
             box.IsReadOnly = !_manualMode;
             box.Cursor = _manualMode ? System.Windows.Input.Cursors.IBeam : System.Windows.Input.Cursors.Hand;
@@ -144,6 +144,7 @@ public partial class ShortcutSettingsWindow : Window
         KnowBox.Text = settings.Know;
         VagueBox.Text = settings.Vague;
         ForgetBox.Text = settings.Forget;
+        PreviousBox.Text = settings.Previous;
         ExitBox.Text = settings.Exit;
         EnterBox.Text = settings.EnterMaimemo;
         StatusText.Text = "点击输入框后按下组合键。";
@@ -157,7 +158,8 @@ public partial class ShortcutSettingsWindow : Window
             VagueBox.Text.Trim(),
             ForgetBox.Text.Trim(),
             ExitBox.Text.Trim(),
-            EnterBox.Text.Trim());
+            EnterBox.Text.Trim(),
+            PreviousBox.Text.Trim());
 
         var errors = _service.Apply(settings);
         if (errors.Count > 0)

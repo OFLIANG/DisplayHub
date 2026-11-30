@@ -501,6 +501,14 @@ public sealed class MaimemoWebHost : IAsyncDisposable
             return await core.ExecuteScriptAsync(script);
         });
 
+    public Task PreviousWordAsync() => ExecuteScriptAsync("""
+        (() => {
+          const back = document.querySelector('.back');
+          if (back) { back.click(); return 'clicked'; }
+          return 'noop';
+        })()
+        """);
+
     public Task<string> GetStudyCardAsync() => ExecuteScriptAsync("""
         (() => {
           const text = el => {

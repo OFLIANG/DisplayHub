@@ -18,6 +18,9 @@ public sealed class MaimemoModule : IDisplayModule
     private CancellationTokenSource? _lifetime;
     private Task? _pollTask;
     private string _lastFingerprint = string.Empty;
+    private string _currentWord = string.Empty;
+    private string _feedbackLabel = string.Empty;
+    private string _feedbackWord = string.Empty;
     private uint _sequence;
     private bool _active;
     private bool _placeholderSent;
@@ -83,6 +86,32 @@ public sealed class MaimemoModule : IDisplayModule
         if (!_active)
         {
             return;
+        }
+
+        if (key == "previous")
+        {
+            _feedbackWord = string.Empty;
+            _feedbackLabel = "上一词";
+            await _web.PreviousWordAsync().ConfigureAwait(false);
+            await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+            await SendCardAsync(cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (key is "know" or "vague" or "forget")
+        {
+            _feedbackWord = _currentWord;
+            _feedbackLabel = key switch
+            {
+                "know" => "认识",
+                "vague" => "模糊",
+                _ => "忘记"
+            };
+        }
+        else if (key == "reveal")
+        {
+            _feedbackLabel = string.Empty;
+            _feedbackWord = string.Empty;
         }
 
         await _web.PerformStudyActionAsync(key).ConfigureAwait(false);
@@ -153,7 +182,9 @@ public sealed class MaimemoModule : IDisplayModule
             return;
         }
 
-        var fingerprint = $"{card.Word}|{card.Phase}|{card.Progress}|{card.Definition}";
+        _currentWord = card.Word;
+        var fingerprint =
+            $"{card.Word}|{card.Phase}|{card.Progress}|{card.Definition}|{_feedbackLabel}|{_feedbackWord}";
         if (string.Equals(fingerprint, _lastFingerprint, StringComparison.Ordinal))
         {
             return;
@@ -167,7 +198,7 @@ public sealed class MaimemoModule : IDisplayModule
             _placeholderSent = true;
         }
 
-        var image = MaimemoCardRenderer.Render(card);
+        var image = MaimemoCardRenderer.Render(card, _feedbackLabel, _feedbackWord);
         var sequence = ++_sequence;
         var imageOk = await serial.PushImageAsync(
             image,

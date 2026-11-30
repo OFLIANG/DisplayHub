@@ -166,8 +166,7 @@ public sealed class ModuleHost : IAsyncDisposable
         {
             _logger.Error("module_failed", new Dictionary<string, string?>
             {
-                ["status"] = $"{operation}:{moduleId}",
-                ["exceptionType"] = exception.GetType().Name
+                ["status"] = $"{operation}:{moduleId}:{exception.Message}"
             });
         }
         catch
