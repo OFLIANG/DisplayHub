@@ -130,7 +130,7 @@ public static class MaimemoCardRenderer
 
         Font? selectedWordFont = null;
         var wordLines = new List<string>();
-        for (var size = card.Word.Length > 12 ? 34 : 40; size >= 20; size -= 2)
+        for (var size = card.Word.Length > 12 ? 34 : 40; size >= 16; size -= 2)
         {
             var candidate = new Font(
                 "Microsoft YaHei UI",
@@ -138,7 +138,10 @@ public static class MaimemoCardRenderer
                 FontStyle.Bold,
                 GraphicsUnit.Pixel);
             var lines = WrapText(primaryGraphics, card.Word, candidate, width - 24).ToList();
-            if (lines.Count <= 2 || size <= 20)
+            var blockHeight = lines.Count * (candidate.GetHeight() + 2);
+            if ((lines.Count <= 2 && blockHeight <= 84) ||
+                (lines.Count <= 3 && blockHeight <= 84) ||
+                size <= 16)
             {
                 selectedWordFont = candidate;
                 wordLines = lines;
@@ -149,7 +152,7 @@ public static class MaimemoCardRenderer
         }
 
         using var wordFont = selectedWordFont ??
-            new Font("Microsoft YaHei UI", 20, FontStyle.Bold, GraphicsUnit.Pixel);
+            new Font("Microsoft YaHei UI", 16, FontStyle.Bold, GraphicsUnit.Pixel);
 
         using var white = new SolidBrush(Color.White);
         using var dim = new SolidBrush(Color.FromArgb(225, 225, 225));
@@ -179,13 +182,15 @@ public static class MaimemoCardRenderer
         DrawCentered(primaryGraphics, card.Phonetic, phoneticFont, dim, phoneticY);
         accentGraphics.DrawLine(Pens.White, 24, dividerY, width - 24, dividerY);
 
-        var contentY = dividerY + 10;
+        var contentY = Math.Min(dividerY + 10, 168f);
         if (card.Phase == "answer" && !string.IsNullOrWhiteSpace(card.Definition))
         {
             var definition = string.Join(" ", card.Definition
                 .Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Select(line => line.Trim()));
-            var maxLines = Math.Clamp((int)((240 - contentY - 8) / 32), 1, 3);
+            // Keep at least two definition lines visible even for a very long
+            // wrapped word; the word block above is capped for this reason.
+            var maxLines = contentY <= 150 ? 3 : 2;
             var lines = WrapText(primaryGraphics, definition, bodyFont, width - 24)
                 .Take(maxLines)
                 .ToArray();
