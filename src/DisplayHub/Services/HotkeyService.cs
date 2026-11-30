@@ -12,6 +12,7 @@ public sealed class HotkeyService : IDisposable
 {
     private const int WmHotkey = 0x0312;
     private const uint ModAlt = 0x0001;
+    private const uint ModControl = 0x0002;
     private const uint ModShift = 0x0004;
     private const uint VkOemPeriod = 0xBE;
     private const int CycleHotkeyId = 0x50FF;
@@ -69,7 +70,7 @@ public sealed class HotkeyService : IDisposable
         _cycleRegistered = RegisterHotKey(
             _source.Handle,
             CycleHotkeyId,
-            ModAlt | ModShift,
+            ModControl | ModAlt | ModShift,
             VkOemPeriod);
         if (!_cycleRegistered)
         {
@@ -78,7 +79,7 @@ public sealed class HotkeyService : IDisposable
                 new Dictionary<string, string?>
                 {
                     ["status"] = "cycle",
-                    ["errorCode"] = "Alt+>"
+                    ["errorCode"] = "Ctrl+Alt+>"
                 });
         }
 

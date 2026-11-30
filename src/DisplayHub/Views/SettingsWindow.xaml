@@ -215,7 +215,7 @@
                                 <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,12"
                                            Text="序号决定设备画面、托盘和网页中的模块顺序；快捷键为全局场景切换键。" />
                                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
-                                           Text="Alt+&gt; 快速切换到下一个模块；下方单独快捷键仍然保留。" />
+                                           Text="Ctrl+Alt+&gt; 快速切换到下一个模块；下方单独快捷键仍然保留。" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="150" />

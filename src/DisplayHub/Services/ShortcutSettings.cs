@@ -5,14 +5,14 @@ using System.Text.Json.Nodes;
 namespace CodexBridge.Services;
 
 public sealed record ShortcutSettings(
-    string Reveal = "Ctrl+Alt+Space",
-    string Know = "Ctrl+Alt+Q",
-    string Vague = "Ctrl+Alt+W",
-    string Forget = "Ctrl+Alt+E",
-    string Exit = "Ctrl+Alt+X",
-    string EnterMaimemo = "Ctrl+Alt+O",
-    string Previous = "Ctrl+Alt+Z",
-    string Familiar = "Ctrl+Alt+F")
+    string Reveal = "Ctrl+Space",
+    string Know = "Ctrl+Right",
+    string Vague = "Ctrl+Down",
+    string Forget = "Ctrl+Left",
+    string Exit = "",
+    string EnterMaimemo = "Ctrl+O",
+    string Previous = "Ctrl+Up",
+    string Familiar = "Ctrl+End")
 {
     public static ShortcutSettings Default { get; } = new();
 
