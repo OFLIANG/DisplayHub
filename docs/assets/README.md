@@ -40,6 +40,8 @@ web-control.png            网页控制页
 ## Brand
 
 ```text
+displayhub-logo.png        DisplayHub 应用 Logo
+social-preview.png         GitHub Social Preview 1200×630
 luminagogo-logo.svg        LuminaGoGo 矢量 Logo（关于页/README 源）
 luminagogo-logo.png        LuminaGoGo 白色 Logo（透明背景）
 luminagogo-logo-dark.png   README 用深色背景 Logo
