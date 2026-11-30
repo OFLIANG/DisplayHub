@@ -601,11 +601,13 @@ public partial class App : System.Windows.Application
                         "maimemo",
                         StringComparison.OrdinalIgnoreCase))
                 {
-                    // Closing from the feature scene also exits that scene.
-                    _maimemoModule?.ClearManualFlag();
-                    _scenes?.Activate("clock");
+                    // While the Maimemo feature is active, its scene lifecycle
+                    // owns the background. This navigation shortcut must not
+                    // exit the feature or stop the synced page behind its back.
+                    return;
                 }
-                else if (_maimemoModule?.IsWebRunning == true)
+
+                if (_maimemoModule?.IsWebRunning == true)
                 {
                     await _maimemoModule.StopManualAsync().ConfigureAwait(false);
                 }
