@@ -20,6 +20,7 @@
   <ItemGroup>
     <Resource Include="Assets\EchoMelonCod.png" />
     <Resource Include="Assets\EchoMelonCodMark.png" />
+    <Resource Include="Assets\LuminaGoGoLogo.png" />
     <EmbeddedResource Include="Firmware\DisplayHubFirmware.bin" />
     <EmbeddedResource Include="Tools\esptool.exe" />
   </ItemGroup>

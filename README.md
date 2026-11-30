@@ -274,6 +274,12 @@ HTTP / WiFi 2.4G
 
 <https://github.com/OFLIANG/DisplayHub>
 
+## 关于作者
+
+- **Designed by LeongBro**
+- GitHub：[@OFLIANG](https://github.com/OFLIANG)
+- Logo：LuminaGoGo 小太阳
+
 ## License
 
 MIT License。详见 [LICENSE](LICENSE)。

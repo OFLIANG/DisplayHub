@@ -500,6 +500,62 @@
                     </Grid>
                 </ScrollViewer>
             </TabItem>
+
+            <TabItem Header="关于">
+                <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
+                    <Border Margin="2,10,2,14"
+                            Background="#0B1220"
+                            CornerRadius="18"
+                            Padding="40">
+                        <StackPanel HorizontalAlignment="Center">
+                            <Image Source="/Assets/LuminaGoGoLogo.png"
+                                   Width="180"
+                                   Height="180"
+                                   Stretch="Uniform" />
+                            <TextBlock Margin="0,14,0,0"
+                                       HorizontalAlignment="Center"
+                                       Foreground="White"
+                                       FontSize="28"
+                                       FontWeight="SemiBold"
+                                       Text="LuminaGoGo" />
+                            <TextBlock Margin="0,8,0,0"
+                                       HorizontalAlignment="Center"
+                                       Foreground="#E2E8F0"
+                                       FontSize="16"
+                                       Text="Designed by LeongBro" />
+                            <Border Margin="0,22,0,0"
+                                    Padding="18,10"
+                                    CornerRadius="10"
+                                    Background="#111C2E">
+                                <StackPanel>
+                                    <TextBlock HorizontalAlignment="Center"
+                                               Foreground="#94A3B8"
+                                               FontSize="12"
+                                               Text="GitHub" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               HorizontalAlignment="Center"
+                                               Foreground="#5EEAD4"
+                                               FontSize="15"
+                                               FontWeight="SemiBold"
+                                               Text="OFLIANG" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               HorizontalAlignment="Center"
+                                               Foreground="#64748B"
+                                               FontSize="11"
+                                               Text="github.com/OFLIANG/DisplayHub" />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock Margin="0,22,0,0"
+                                       HorizontalAlignment="Center"
+                                       Foreground="#64748B"
+                                       FontSize="11"
+                                       Text="DisplayHub 1.0.0  ·  MIT License" />
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
 
         <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0">
