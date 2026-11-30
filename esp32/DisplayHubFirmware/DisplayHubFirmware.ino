@@ -1139,7 +1139,7 @@ void drawStudyLoading() {
   display.setTextColor(COLOR_DIM);
   display.setTextSize(1);
   display.setCursor(16, 56);
-  display.print("正在加载学习卡片...");
+  display.print("Loading study card...");
   renderedSceneId = "maimemo";
 }
 

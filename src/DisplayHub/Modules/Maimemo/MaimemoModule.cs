@@ -28,12 +28,25 @@ public sealed class MaimemoModule : IDisplayModule
     private uint _sequence;
     private bool _active;
     private bool _placeholderSent;
+    private int _forceSend;
 
     public MaimemoModule(SerialDeviceBridge? serial, DiagnosticLogger logger)
     {
         _serial = serial;
         _logger = logger;
         _web = new MaimemoWebHost(logger);
+        if (_serial is not null)
+        {
+            _serial.Connected += OnSerialConnected;
+        }
+    }
+
+    private void OnSerialConnected(object? sender, EventArgs e)
+    {
+        // A card transfer can be interrupted by a USB re-enumeration. Force
+        // the next poll to resend the complete image instead of leaving the
+        // device on the loading placeholder.
+        Interlocked.Exchange(ref _forceSend, 1);
     }
 
     public string Id => "maimemo";
@@ -276,7 +289,8 @@ public sealed class MaimemoModule : IDisplayModule
                 : string.Empty;
         var fingerprint =
             $"{card.Word}|{card.Phase}|{card.Progress}|{card.Definition}|{effectiveRating}";
-        if (string.Equals(fingerprint, _lastFingerprint, StringComparison.Ordinal))
+        var force = Interlocked.Exchange(ref _forceSend, 0) == 1;
+        if (!force && string.Equals(fingerprint, _lastFingerprint, StringComparison.Ordinal))
         {
             return;
         }
@@ -310,10 +324,20 @@ public sealed class MaimemoModule : IDisplayModule
         {
             _lastFingerprint = fingerprint;
         }
+        else
+        {
+            // Retry on the next poll after a partial transfer or reconnect.
+            Interlocked.Exchange(ref _forceSend, 1);
+        }
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (_serial is not null)
+        {
+            _serial.Connected -= OnSerialConnected;
+        }
+
         await DeactivateAsync().ConfigureAwait(false);
         _sendGate.Dispose();
         await _web.DisposeAsync().ConfigureAwait(false);
