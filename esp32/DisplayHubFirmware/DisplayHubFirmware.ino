@@ -166,12 +166,11 @@ uint16_t COLOR_AMBER = rgb565(217, 119, 6);    // #D97706 琥珀
 uint16_t COLOR_RED = rgb565(220, 38, 38);      // #DC2626 红色
 uint16_t COLOR_BLUE = rgb565(37, 99, 235);     // #2563EB 蓝色
 
-// Study markers are fixed colors. This panel's red/blue channels are reversed
-// relative to the library's RGB MADCTL, so these raw values are compensated:
-// displayed orange / pink / purple respectively.
-uint16_t COLOR_MARK_KNOW = rgb565(11, 158, 245);    // displays yellow/orange
-uint16_t COLOR_MARK_VAGUE = rgb565(153, 72, 236);   // displays red/pink
-uint16_t COLOR_MARK_FORGET = rgb565(239, 70, 217);  // displays magenta/purple
+// Requested mapping: 认识=绿色, 模糊=蓝色, 忘记=红色.
+// Raw values are R/B-compensated for this panel's BGR color order.
+uint16_t COLOR_MARK_KNOW = rgb565(74, 163, 22);    // displays green
+uint16_t COLOR_MARK_VAGUE = rgb565(235, 99, 37);   // displays blue
+uint16_t COLOR_MARK_FORGET = rgb565(38, 38, 220);  // displays red
 
 uint16_t percentColor(int percent) {
   if (percent >= 60) return COLOR_GREEN;
