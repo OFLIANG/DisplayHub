@@ -601,9 +601,17 @@ public partial class App : System.Windows.Application
                         "maimemo",
                         StringComparison.OrdinalIgnoreCase))
                 {
-                    // While the Maimemo feature is active, its scene lifecycle
-                    // owns the background. This navigation shortcut must not
-                    // exit the feature or stop the synced page behind its back.
+                    // Do not leave the feature scene. Toggle only the visibility
+                    // of the synced background window.
+                    if (_maimemoModule?.IsManualWindowVisible == true)
+                    {
+                        _maimemoModule.HideManualWindow();
+                    }
+                    else
+                    {
+                        _maimemoModule?.ShowManualWindow();
+                    }
+
                     return;
                 }
 

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -23,6 +24,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
     private DispatcherTimer? _pollTimer;
     private bool _started;
     private bool _loginVisible;
+    private bool _manualVisible;
     private bool _consentAccepted;
     private bool _autoAccepting;
     private string _lastUrl = string.Empty;
@@ -45,6 +47,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
 
     public bool IsRunning => _webView is not null;
     public bool IsVisible => _window?.IsVisible == true;
+    public bool IsManuallyVisible => _manualVisible && _window?.IsVisible == true;
     public string LastUrl => MaskUrl(_lastUrl);
     public string LastTitle => _lastTitle;
 
@@ -77,6 +80,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
 
         _webView = new WebView2();
         _window.Content = _webView;
+        _window.Closing += OnWindowClosing;
         _window.Show();
 
         var environment = await CoreWebView2Environment.CreateAsync(
@@ -110,6 +114,19 @@ public sealed class MaimemoWebHost : IAsyncDisposable
     }
 
     public void ShowLoginWindow() => Invoke(() => ShowLoginWindowCore());
+
+    public void ShowForManual() => Invoke(() =>
+    {
+        _manualVisible = true;
+        ShowLoginWindowCore();
+    });
+
+    public void HideForManual() => Invoke(() =>
+    {
+        _manualVisible = false;
+        HideToBackgroundCore();
+    });
+
 
     private void ShowLoginWindowCore()
     {
@@ -184,7 +201,10 @@ public sealed class MaimemoWebHost : IAsyncDisposable
                 }
                 else
                 {
-                    HideToBackground();
+                    if (!_manualVisible)
+                    {
+                        HideToBackground();
+                    }
                 }
 
                 _logger.Info("maimemo_navigation", new Dictionary<string, string?>
@@ -302,6 +322,17 @@ public sealed class MaimemoWebHost : IAsyncDisposable
         }
     }
 
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        if (_manualVisible)
+        {
+            // Closing the visible background window only hides it; the module
+            // still owns the synced page. The shortcut/tray close is explicit.
+            e.Cancel = true;
+            HideForManual();
+        }
+    }
+
     private void StartPolling()
     {
         _pollTimer?.Stop();
@@ -361,7 +392,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
             }
 
             SaveConsentIfNeeded();
-            if (_loginVisible)
+            if (_loginVisible && !_manualVisible)
             {
                 HideToBackground();
             }
@@ -413,7 +444,8 @@ public sealed class MaimemoWebHost : IAsyncDisposable
         {
             // Reserved for a future injected login-state beacon.
             var message = e.TryGetWebMessageAsString();
-            if (message.Contains("logged-in", StringComparison.OrdinalIgnoreCase))
+            if (message.Contains("logged-in", StringComparison.OrdinalIgnoreCase) &&
+                !_manualVisible)
             {
                 HideToBackground();
             }
@@ -434,6 +466,7 @@ public sealed class MaimemoWebHost : IAsyncDisposable
 
         _started = false;
         _loginVisible = false;
+        _manualVisible = false;
         StopPolling();
 
         try

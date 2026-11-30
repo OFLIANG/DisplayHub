@@ -40,11 +40,23 @@ public sealed class MaimemoModule : IDisplayModule
     public string Id => "maimemo";
     public string DisplayName => "墨墨背单词";
     public bool IsWebRunning => _web.IsRunning;
+    public bool IsManualWindowVisible => _web.IsManuallyVisible;
     public ScenePacket Placeholder => new(
         "maimemo",
         "STUDY",
         Status: "online",
         Footer: "墨墨背单词");
+
+    public void ShowManualWindow()
+    {
+        _manualOpen = true;
+        _web.ShowForManual();
+    }
+
+    public void HideManualWindow()
+    {
+        _web.HideForManual();
+    }
 
     public async Task StartManualAsync(CancellationToken cancellationToken)
     {
@@ -53,6 +65,7 @@ public sealed class MaimemoModule : IDisplayModule
         {
             await _web.StartAsync(cancellationToken).ConfigureAwait(false);
         }
+        _web.ShowForManual();
     }
 
     public async Task StopManualAsync()
