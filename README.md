@@ -6,6 +6,8 @@
 
 **简体中文** · [English](README.en.md)
 
+> 在顶部切换语言：简体中文 / English
+
 **一块 240×240 的小屏，实时显示 Codex 额度、DeepSeek 费用、北京时间、电脑状态和墨墨背单词。**
 
 Windows 托盘工具 + ESP32-C3 固件，支持 USB 串口、BLE 和 2.4G WiFi。

@@ -6,6 +6,8 @@
 
 [简体中文](README.md) · **English**
 
+> Switch language at the top: English / 简体中文
+
 **A 240×240 desktop display for Codex quota, DeepSeek cost, Beijing time, PC status and Maimemo vocabulary.**
 
 Windows tray app + ESP32-C3 firmware, connected over USB CDC, BLE or 2.4G WiFi.
