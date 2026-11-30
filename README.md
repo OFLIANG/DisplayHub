@@ -533,6 +533,8 @@ HTTP / 2.4G WiFi
 
 GitHub：[@OFLIANG](https://github.com/OFLIANG)
 
+个人网站：<https://idcard.leongbro.top/>
+
 仓库：<https://github.com/OFLIANG/DisplayHub>
 
 </div>
