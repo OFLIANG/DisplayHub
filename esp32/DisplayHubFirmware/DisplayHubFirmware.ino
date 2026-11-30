@@ -95,8 +95,12 @@ String lastClockP, lastClockM1, lastClockM2, lastClockM3, lastClockMode;
 #define STUDY_MASK_BYTES 7200
 #define STUDY_IMAGE_BYTES 14400
 #define STUDY_IMAGE_CHUNK 512
-static uint8_t studyImage[STUDY_IMAGE_BYTES];
+static uint8_t studyImageA[STUDY_IMAGE_BYTES];
+static uint8_t studyImageB[STUDY_IMAGE_BYTES];
+static uint8_t* studyImage = studyImageA;
+static uint8_t* studyImageReceive = studyImageB;
 bool studyImageValid = false;
+bool studyImageReceiving = false;
 uint16_t studyImageExpected = 0;
 uint16_t studyImageReceived = 0;
 uint32_t studyImageSeq = 0;
@@ -1115,9 +1119,27 @@ void applyDisplayJson(String body) {
   Serial.println(mirrorY);
 }
 
+void drawStudyLoading() {
+  display.fillScreen(COLOR_BG);
+  display.fillRoundRect(4, 4, 232, 232, 10, COLOR_CARD);
+  display.setTextColor(COLOR_TEXT);
+  display.setTextSize(2);
+  display.setCursor(16, 24);
+  display.print("maimemo");
+  display.setTextColor(COLOR_DIM);
+  display.setTextSize(1);
+  display.setCursor(16, 56);
+  display.print("正在加载学习卡片...");
+  renderedSceneId = "maimemo";
+}
+
 void drawStudyImage() {
-  if (!displayReady || !studyImageValid) {
-    drawWaitingScene();
+  if (!displayReady) {
+    return;
+  }
+
+  if (!studyImageValid) {
+    drawStudyLoading();
     return;
   }
 
@@ -1168,6 +1190,13 @@ int decodeBase64(const char* input, uint8_t* output, int maxLength) {
 
 void drawActiveScene() {
   if (!displayReady) {
+    return;
+  }
+
+  // The study image is drawn directly when a transfer completes. Avoid a
+  // second full refresh from select/scene heartbeat packets, which otherwise
+  // looks like flicker after every action.
+  if (activeScene == "maimemo" && renderedSceneId == "maimemo" && studyImageValid) {
     return;
   }
 
@@ -1228,7 +1257,7 @@ void applySceneJson(String body) {
     Serial.println(length);
     studyImageExpected = (uint16_t)constrain(length, 0, STUDY_IMAGE_BYTES);
     studyImageReceived = 0;
-    studyImageValid = false;
+    studyImageReceiving = true;
     studyImageSeq = doc["seq"] | 0;
     studyPhase = String((const char*)(doc["phase"] | "prompt"));
     SceneData* studyScene = ensureScene("maimemo");
@@ -1236,8 +1265,8 @@ void applySceneJson(String body) {
       studyScene->valid = true;
       studyScene->p = "";
     }
-    if (activeScene == "maimemo") {
-      drawWaitingScene();
+    if (activeScene == "maimemo" && !studyImageValid) {
+      drawStudyLoading();
     }
     return;
   }
@@ -1256,7 +1285,7 @@ void applySceneJson(String body) {
 
     int decoded = decodeBase64(
       data,
-      studyImage + offset,
+      studyImageReceive + offset,
       min(STUDY_IMAGE_CHUNK, STUDY_IMAGE_BYTES - offset));
     studyImageReceived += decoded;
     if (index % 10 == 0 || studyImageReceived >= studyImageExpected) {
@@ -1267,7 +1296,11 @@ void applySceneJson(String body) {
     }
     if (studyImageReceived >= studyImageExpected &&
         studyImageExpected == STUDY_IMAGE_BYTES) {
+      uint8_t* completed = studyImageReceive;
+      studyImageReceive = studyImage;
+      studyImage = completed;
       studyImageValid = true;
+      studyImageReceiving = false;
       Serial.println("IMG_DONE");
       if (activeScene == "maimemo") {
         drawStudyImage();
@@ -1278,6 +1311,13 @@ void applySceneJson(String body) {
 
   if (op == "select") {
     if (id.length() > 0) {
+      if (id == "maimemo") {
+        SceneData* studyScene = ensureScene("maimemo");
+        if (studyScene != nullptr) {
+          studyScene->valid = true;
+          studyScene->p = "";
+        }
+      }
       activeScene = id;
       Serial.print("Scene selected: ");
       Serial.println(activeScene);
