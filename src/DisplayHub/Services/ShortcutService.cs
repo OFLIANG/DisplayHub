@@ -203,6 +203,8 @@ public sealed class ShortcutService : IDisposable
     private readonly DiagnosticLogger _logger;
     private readonly HwndSource _source;
     private readonly Dictionary<int, string> _registered = new();
+    private ShortcutSettings _settings = ShortcutSettings.Default;
+    private bool _moduleActive;
     private bool _disposed;
     private int _nextId = 0x6200;
 
@@ -225,6 +227,38 @@ public sealed class ShortcutService : IDisposable
     public bool IsDisposed => _disposed;
 
     /// <summary>
+    /// Maimemo shortcuts are registered only while its scene is active.
+    /// </summary>
+    public void SetModuleActive(bool active)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(new Action(() => SetModuleActive(active)));
+            return;
+        }
+
+        if (_moduleActive == active)
+        {
+            return;
+        }
+
+        _moduleActive = active;
+        _logger.Info("shortcut_state", new Dictionary<string, string?>
+        {
+            ["status"] = active ? "active" : "inactive"
+        });
+        if (active)
+        {
+            Apply(_settings);
+        }
+        else
+        {
+            UnregisterAll();
+        }
+    }
+
+    /// <summary>
     /// Temporarily releases every shortcut while the settings window is open.
     /// No study shortcut can reach the hardware until Apply runs again.
     /// </summary>
@@ -232,6 +266,7 @@ public sealed class ShortcutService : IDisposable
 
     public IReadOnlyList<string> Apply(ShortcutSettings settings)
     {
+        _settings = settings;
         var errors = new List<string>();
         var definitions = new[]
         {
@@ -240,8 +275,7 @@ public sealed class ShortcutService : IDisposable
             ("vague", "模糊", settings.Vague),
             ("forget", "忘记", settings.Forget),
             ("previous", "上一个单词", settings.Previous),
-            ("exit", "退出墨墨", settings.Exit),
-            ("enter", "进入墨墨", settings.EnterMaimemo)
+            ("exit", "退出墨墨", settings.Exit)
         };
 
         var parsed = new List<(ShortcutBinding Binding, string Label)>();
@@ -279,6 +313,12 @@ public sealed class ShortcutService : IDisposable
             return errors;
         }
 
+        if (!_moduleActive)
+        {
+            Errors = Array.Empty<string>();
+            return Errors;
+        }
+
         UnregisterAll();
         foreach (var (binding, label) in parsed)
         {
@@ -289,7 +329,7 @@ public sealed class ShortcutService : IDisposable
                     binding.Modifiers | ModNoRepeat,
                     binding.VirtualKey))
             {
-                errors.Add($"{label}：{binding.Display} 已被其他程序占用");
+                errors.Add($"{label}：{binding.Display} 已被其他程序占用 ({Marshal.GetLastWin32Error()})");
                 continue;
             }
 

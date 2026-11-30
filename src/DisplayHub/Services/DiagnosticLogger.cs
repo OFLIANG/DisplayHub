@@ -57,7 +57,9 @@ public sealed class DiagnosticLogger : IDisposable
         "serial_debug",
         "module_failed",
         "shortcut_pressed",
-        "shortcut_failed"
+        "shortcut_failed",
+        "shortcut_ignored",
+        "shortcut_state"
     };
 
     private static readonly HashSet<string> AllowedFields = new(StringComparer.Ordinal)

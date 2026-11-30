@@ -492,6 +492,9 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        _shortcuts?.SetModuleActive(
+            string.Equals(id, "maimemo", StringComparison.OrdinalIgnoreCase));
+
         if (string.Equals(id, "clock", StringComparison.OrdinalIgnoreCase))
         {
             _clock?.Update();
@@ -520,6 +523,9 @@ public partial class App : System.Windows.Application
 
     private void OnActiveSceneChanged(object? sender, string id)
     {
+        _shortcuts?.SetModuleActive(
+            string.Equals(id, "maimemo", StringComparison.OrdinalIgnoreCase));
+
         if (string.Equals(id, "clock", StringComparison.OrdinalIgnoreCase))
         {
             _clock?.Update();
@@ -586,9 +592,11 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            if (string.Equals(action, "enter", StringComparison.OrdinalIgnoreCase))
+            // Study shortcuts belong to the Maimemo module only. They must not
+            // start the module or touch another scene while it is not active.
+            if (!string.Equals(_scenes?.ActiveId, "maimemo", StringComparison.OrdinalIgnoreCase))
             {
-                _scenes?.Activate("maimemo");
+                TryLogInfo("shortcut_ignored", action);
                 return;
             }
 
@@ -598,12 +606,9 @@ public partial class App : System.Windows.Application
                 return;
             }
 
-            if (_scenes?.ActiveId is not "maimemo")
+            if (string.Equals(action, "enter", StringComparison.OrdinalIgnoreCase))
             {
-                // A vocabulary shortcut should work from any foreground app:
-                // enter the scene first, then wait for the hidden web card.
-                _scenes?.Activate("maimemo");
-                await Task.Delay(3000, _lifetimeCancellation.Token).ConfigureAwait(true);
+                return;
             }
 
             await _moduleHost!.HandleActionAsync(
