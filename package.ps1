@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.3.1"
+    [string]$Version = "1.0.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,4 +14,12 @@ if (Test-Path $zip) {
 }
 
 Compress-Archive -Path "dist\DisplayHub.exe", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "docs" -DestinationPath $zip -CompressionLevel Optimal
-Write-Host "Package: $zip"
+Write-Host "Software package: $zip"
+
+$sourceZip = Join-Path $root "dist\DisplayHub-$Version-source.zip"
+if (Test-Path $sourceZip) {
+    Remove-Item $sourceZip -Force
+}
+
+git archive --format=zip --output="$sourceZip" HEAD
+Write-Host "Source package: $sourceZip"
