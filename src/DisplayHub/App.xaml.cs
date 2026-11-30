@@ -323,6 +323,7 @@ public partial class App : System.Windows.Application
         if (_hotkeys is not null)
         {
             _hotkeys.Pressed += OnHotkeyPressed;
+            _hotkeys.CyclePressed += OnCycleHotkeyPressed;
         }
         if (_shortcuts is not null)
         {
@@ -364,6 +365,7 @@ public partial class App : System.Windows.Application
         if (_hotkeys is not null)
         {
             _hotkeys.Pressed -= OnHotkeyPressed;
+            _hotkeys.CyclePressed -= OnCycleHotkeyPressed;
         }
         if (_shortcuts is not null)
         {
@@ -554,6 +556,32 @@ public partial class App : System.Windows.Application
     private void OnHotkeyPressed(object? sender, string sceneId)
     {
         _scenes?.Activate(sceneId);
+    }
+
+    private void OnCycleHotkeyPressed(object? sender, EventArgs e)
+    {
+        var scenes = SceneCatalog.All;
+        if (scenes.Count == 0)
+        {
+            return;
+        }
+
+        var current = -1;
+        for (var index = 0; index < scenes.Count; index++)
+        {
+            if (string.Equals(
+                    scenes[index].Id,
+                    _scenes?.ActiveId,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                current = index;
+                break;
+            }
+        }
+
+        var next = scenes[(current + 1 + scenes.Count) % scenes.Count];
+        TryLogInfo("shortcut_pressed", "cycle");
+        _scenes?.Activate(next.Id);
     }
 
     private void OnActiveSceneChanged(object? sender, string id)

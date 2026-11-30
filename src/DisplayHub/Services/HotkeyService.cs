@@ -11,11 +11,16 @@ namespace CodexBridge.Services;
 public sealed class HotkeyService : IDisposable
 {
     private const int WmHotkey = 0x0312;
+    private const uint ModAlt = 0x0001;
+    private const uint ModShift = 0x0004;
+    private const uint VkOemPeriod = 0xBE;
+    private const int CycleHotkeyId = 0x50FF;
 
     private readonly DiagnosticLogger _logger;
     private readonly HwndSource _source;
     private readonly Dictionary<int, string> _sceneByHotkey = new();
     private int _nextId = 0x5100;
+    private bool _cycleRegistered;
     private bool _disposed;
 
     public HotkeyService(DiagnosticLogger logger)
@@ -34,6 +39,7 @@ public sealed class HotkeyService : IDisposable
     }
 
     public event EventHandler<string>? Pressed;
+    public event EventHandler? CyclePressed;
 
     public void Reload(IReadOnlyList<SceneDescriptor> scenes)
     {
@@ -54,6 +60,28 @@ public sealed class HotkeyService : IDisposable
         }
 
         _sceneByHotkey.Clear();
+        if (_cycleRegistered)
+        {
+            UnregisterHotKey(_source.Handle, CycleHotkeyId);
+            _cycleRegistered = false;
+        }
+
+        _cycleRegistered = RegisterHotKey(
+            _source.Handle,
+            CycleHotkeyId,
+            ModAlt | ModShift,
+            VkOemPeriod);
+        if (!_cycleRegistered)
+        {
+            _logger.Error(
+                "hotkey_failed",
+                new Dictionary<string, string?>
+                {
+                    ["status"] = "cycle",
+                    ["errorCode"] = "Alt+>"
+                });
+        }
+
         foreach (var scene in scenes)
         {
             if (!ShortcutBinding.TryParse(
@@ -107,6 +135,11 @@ public sealed class HotkeyService : IDisposable
             Pressed?.Invoke(this, sceneId);
             handled = true;
         }
+        else if (message == WmHotkey && wParam.ToInt32() == CycleHotkeyId)
+        {
+            CyclePressed?.Invoke(this, EventArgs.Empty);
+            handled = true;
+        }
 
         return IntPtr.Zero;
     }
@@ -125,6 +158,12 @@ public sealed class HotkeyService : IDisposable
         }
 
         _sceneByHotkey.Clear();
+        if (_cycleRegistered)
+        {
+            UnregisterHotKey(_source.Handle, CycleHotkeyId);
+            _cycleRegistered = false;
+        }
+
         _source.RemoveHook(WndProc);
         _source.Dispose();
     }
