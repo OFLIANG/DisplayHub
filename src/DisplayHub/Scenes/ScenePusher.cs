@@ -60,6 +60,9 @@ public sealed class ScenePusher : IAsyncDisposable
         await PushThemeAsync(_settings.Current, cancellationToken).ConfigureAwait(false);
     }
 
+    public Task SelectSceneAsync(string id, CancellationToken cancellationToken) =>
+        SendAsync(ScenePacket.SelectJson(id), cancellationToken);
+
     public async Task PushThemeAsync(DeviceSettings settings, CancellationToken cancellationToken)
     {
         var theme = string.Equals(settings.Theme, "black", StringComparison.OrdinalIgnoreCase)

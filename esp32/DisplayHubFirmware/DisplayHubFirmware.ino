@@ -8,6 +8,7 @@
 #include <ArduinoJson.h>
 #include <NimBLEDevice.h>
 #include <time.h>
+#include "about_logo.h"
 
 #define SCREEN_WIDTH 240
 #define SCREEN_HEIGHT 240
@@ -23,7 +24,7 @@
 #define BLE_SERVICE_UUID "6f4d0001-9c8f-4c2a-9f12-000000000001"
 #define BLE_USAGE_UUID "6f4d0002-9c8f-4c2a-9f12-000000000002"
 #define BLE_STATE_UUID "6f4d0003-9c8f-4c2a-9f12-000000000003"
-#define FIRMWARE_VERSION "0.3.1"
+#define FIRMWARE_VERSION "1.0.0"
 #define BOOT_PIN 9
 #define MAX_SCENES 8
 
@@ -1204,6 +1205,40 @@ int decodeBase64(const char* input, uint8_t* output, int maxLength) {
   return written;
 }
 
+void drawAboutScene() {
+  uint16_t background = rgb565(8, 13, 24);
+  uint16_t card = rgb565(17, 28, 46);
+  uint16_t white = rgb565(255, 255, 255);
+  uint16_t dim = rgb565(148, 163, 184);
+  uint16_t accent = rgb565(94, 234, 212);
+
+  display.fillScreen(background);
+  display.fillRoundRect(4, 4, 232, 232, 10, card);
+
+  display.drawBitmap(60, 14, aboutLogo, ABOUT_LOGO_WIDTH, ABOUT_LOGO_HEIGHT, white);
+
+  display.setTextColor(white);
+  display.setTextSize(2);
+  display.setCursor(60, 142);
+  display.print("LuminaGoGo");
+
+  display.setTextColor(accent);
+  display.setTextSize(1);
+  display.setCursor(66, 166);
+  display.print("Designed by LeongBro");
+
+  display.setTextColor(dim);
+  display.setCursor(77, 182);
+  display.print("GitHub @OFLIANG");
+
+  display.setTextColor(dim);
+  display.setCursor(79, 204);
+  display.print("DisplayHub 1.0.0");
+
+  clockInitialized = false;
+  renderedSceneId = "about";
+}
+
 void drawActiveScene() {
   if (!displayReady) {
     return;
@@ -1212,6 +1247,11 @@ void drawActiveScene() {
   // The study image is drawn directly when a transfer completes. Avoid a
   // second full refresh from select/scene heartbeat packets, which otherwise
   // looks like flicker after every action.
+  if (activeScene == "about") {
+    drawAboutScene();
+    return;
+  }
+
   if (activeScene == "maimemo" && renderedSceneId == "maimemo" && studyImageValid) {
     return;
   }
@@ -1431,11 +1471,30 @@ void cycleScene() {
   }
 
   int current = -1;
+  int lastValid = -1;
   for (int index = 0; index < sceneCount; index++) {
-    if (scenes[index].valid && scenes[index].id == activeScene) {
-      current = index;
-      break;
+    if (!scenes[index].valid) {
+      continue;
     }
+
+    lastValid = index;
+    if (scenes[index].id == activeScene) {
+      current = index;
+    }
+  }
+
+  if (lastValid < 0) {
+    return;
+  }
+
+  // The about screen is not a data module: it always comes after the last
+  // configured module and is skipped when cycling forward from it.
+  if (current == lastValid) {
+    activeScene = "about";
+    sceneDirty = true;
+    notifyActiveScene();
+    Serial.println("BOOT scene: about");
+    return;
   }
 
   for (int step = 1; step <= sceneCount; step++) {

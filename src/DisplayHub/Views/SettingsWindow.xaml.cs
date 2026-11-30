@@ -734,6 +734,24 @@ public partial class SettingsWindow : Window
 
     private void OnRefreshQrClick(object sender, RoutedEventArgs e) => RefreshWebInfo();
 
+    private async void OnShowHardwareAboutClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await _scenePusher
+                .SelectSceneAsync("about", _applicationToken)
+                .ConfigureAwait(true);
+            TestResultText.Text = "已请求硬件显示关于页。";
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            TestResultText.Text = $"显示失败：{exception.Message}";
+        }
+    }
+
     private void OnResetDefaultsClick(object sender, RoutedEventArgs e)
     {
         var result = System.Windows.MessageBox.Show(
