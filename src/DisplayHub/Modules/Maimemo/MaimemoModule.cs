@@ -272,7 +272,9 @@ public sealed class MaimemoModule : IDisplayModule
             _placeholderSent = true;
         }
 
-        var image = MaimemoCardRenderer.Render(card);
+        var image = MaimemoCardRenderer.Render(
+            card,
+            string.Equals(effectiveRating, "familiar", StringComparison.OrdinalIgnoreCase));
         var dot = MaimemoCardRenderer.GetDotPosition(card.Progress);
         var sequence = ++_sequence;
         var imageOk = await serial.PushImageAsync(

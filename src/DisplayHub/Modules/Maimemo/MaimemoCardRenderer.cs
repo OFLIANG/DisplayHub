@@ -107,7 +107,7 @@ public static class MaimemoCardRenderer
         return ((int)Math.Max(8, progressLeft - 16), 16);
     }
 
-    public static byte[] Render(MaimemoCard card)
+    public static byte[] Render(MaimemoCard card, bool familiarBadge = false)
     {
         const int width = 240;
         const int height = 240;
@@ -164,6 +164,25 @@ public static class MaimemoCardRenderer
             DrawCentered(primaryGraphics, "短按 BOOT 查看释义", smallFont, dim, 193);
         }
 
+        if (familiarBadge)
+        {
+            var badge = GetFamiliarBadgeRect(card.Progress);
+            using var badgeFont = new Font(
+                "Microsoft YaHei UI",
+                12,
+                FontStyle.Regular,
+                GraphicsUnit.Pixel);
+            primaryGraphics.DrawRectangle(Pens.White, badge);
+            var text = "熟知";
+            var textSize = primaryGraphics.MeasureString(text, badgeFont);
+            primaryGraphics.DrawString(
+                text,
+                badgeFont,
+                white,
+                badge.X + (badge.Width - textSize.Width) / 2,
+                badge.Y + (badge.Height - textSize.Height) / 2);
+        }
+
         var result = new byte[width * height / 4];
         var primary = ToMonoBitmap(primaryBitmap);
         var accent = ToMonoBitmap(accentBitmap);
@@ -181,6 +200,22 @@ public static class MaimemoCardRenderer
 
         var size = graphics.MeasureString(text, font);
         graphics.DrawString(text, font, brush, (240 - size.Width) / 2, y);
+    }
+
+    private static Rectangle GetFamiliarBadgeRect(string progress)
+    {
+        using var bitmap = new Bitmap(1, 1);
+        using var graphics = Graphics.FromImage(bitmap);
+        using var font = new Font("Consolas", 16, FontStyle.Regular, GraphicsUnit.Pixel);
+        var width = graphics.MeasureString(progress, font).Width;
+        var progressLeft = 240 - width - 12;
+        const int badgeWidth = 44;
+        const int badgeHeight = 22;
+        return new Rectangle(
+            (int)Math.Max(6, progressLeft - badgeWidth - 10),
+            3,
+            badgeWidth,
+            badgeHeight);
     }
 
     private static IEnumerable<string> WrapText(
