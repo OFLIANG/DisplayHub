@@ -10,17 +10,43 @@ public sealed record SceneDescriptor(
 
 public static class SceneCatalog
 {
-    public static IReadOnlyList<SceneDescriptor> All { get; } = new[]
+    public static IReadOnlyList<SceneDescriptor> Defaults { get; } = new[]
     {
         new SceneDescriptor("clock", "时钟 / 日期", "CLOCK", "Ctrl+Alt+1"),
         new SceneDescriptor("system", "电脑状态", "SYSTEM", "Ctrl+Alt+2"),
         new SceneDescriptor("deepseek", "DeepSeek 费用", "DEEPSEEK", "Ctrl+Alt+3"),
-        new SceneDescriptor("codex", "Codex 配额", "CODEX", "Ctrl+Alt+4"),
+        new SceneDescriptor("codex", "Codex 额度", "CODEX", "Ctrl+Alt+4"),
         new SceneDescriptor("maimemo", "墨墨背单词", "MAIMEMO", "Ctrl+Alt+5")
     };
 
+    public static IReadOnlyList<SceneDescriptor> All { get; private set; } = Defaults;
+
     public static SceneDescriptor? Find(string id) =>
         All.FirstOrDefault(scene => string.Equals(scene.Id, id, StringComparison.OrdinalIgnoreCase));
+
+    public static IReadOnlyList<SceneDescriptor> FromLayout(SceneLayoutSettings layout)
+    {
+        var normalized = layout.Normalize();
+        return normalized.Order
+            .Select(id => Defaults.First(scene =>
+                string.Equals(scene.Id, id, StringComparison.OrdinalIgnoreCase)))
+            .Select(scene => scene with
+            {
+                Shortcut = normalized.Shortcuts[scene.Id]
+            })
+            .ToArray();
+    }
+
+    public static void Configure(IReadOnlyList<SceneDescriptor> scenes)
+    {
+        if (scenes.Count != Defaults.Count ||
+            scenes.Select(scene => scene.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count() != Defaults.Count)
+        {
+            throw new ArgumentException("Scene layout must contain every scene exactly once.", nameof(scenes));
+        }
+
+        All = scenes.ToArray();
+    }
 }
 
 /// <summary>

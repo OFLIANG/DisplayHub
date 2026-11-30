@@ -29,6 +29,8 @@ public partial class SettingsWindow : Window
     private readonly ClockSceneProvider _clock;
     private readonly ShortcutSettingsStore _shortcutStore;
     private readonly ShortcutService _shortcutService;
+    private readonly SceneLayoutStore _sceneLayoutStore;
+    private readonly Action<SceneLayoutSettings> _sceneLayoutChanged;
     private readonly Action<bool>? _maimemoMuteChanged;
     private readonly FirmwareFlasher _firmwareFlasher = new();
     private readonly CancellationToken _applicationToken;
@@ -53,6 +55,8 @@ public partial class SettingsWindow : Window
         ClockSceneProvider clock,
         ShortcutSettingsStore shortcutStore,
         ShortcutService shortcutService,
+        SceneLayoutStore sceneLayoutStore,
+        Action<SceneLayoutSettings> sceneLayoutChanged,
         Action<bool>? maimemoMuteChanged,
         CancellationToken applicationToken)
     {
@@ -69,6 +73,8 @@ public partial class SettingsWindow : Window
         _clock = clock;
         _shortcutStore = shortcutStore;
         _shortcutService = shortcutService;
+        _sceneLayoutStore = sceneLayoutStore;
+        _sceneLayoutChanged = sceneLayoutChanged;
         _maimemoMuteChanged = maimemoMuteChanged;
         _applicationToken = applicationToken;
         _bleBridge.ConnectionChanged += OnBleConnectionChanged;
@@ -84,6 +90,19 @@ public partial class SettingsWindow : Window
 
     private void OnSettingsLoaded(object sender, RoutedEventArgs e)
     {
+        for (var position = 1; position <= 5; position++)
+        {
+            foreach (var combo in new[]
+                     {
+                         ClockOrderCombo, SystemOrderCombo, DeepSeekOrderCombo,
+                         CodexOrderCombo, MaimemoOrderCombo
+                     })
+            {
+                combo.Items.Add(position);
+            }
+        }
+
+        LoadSceneLayout();
         var shortcuts = _shortcutStore.Load();
         RevealBox.Text = shortcuts.Reveal;
         KnowBox.Text = shortcuts.Know;
@@ -96,6 +115,92 @@ public partial class SettingsWindow : Window
 
         _shortcutSource = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         _shortcutSource?.AddHook(ShortcutWndProc);
+    }
+
+    private void OnResetSceneLayoutClick(object sender, RoutedEventArgs e)
+    {
+        var defaults = SceneLayoutSettings.Default;
+        SetSceneLayoutRow("clock", ClockOrderCombo, ClockSceneShortcutBox, defaults);
+        SetSceneLayoutRow("system", SystemOrderCombo, SystemSceneShortcutBox, defaults);
+        SetSceneLayoutRow("deepseek", DeepSeekOrderCombo, DeepSeekSceneShortcutBox, defaults);
+        SetSceneLayoutRow("codex", CodexOrderCombo, CodexSceneShortcutBox, defaults);
+        SetSceneLayoutRow("maimemo", MaimemoOrderCombo, MaimemoSceneShortcutBox, defaults);
+        SceneLayoutStatusText.Text = "已恢复默认模块顺序和快捷键，点击「保存设置」生效。";
+    }
+
+    private void LoadSceneLayout()
+    {
+        var layout = _sceneLayoutStore.Load().Normalize();
+        SetSceneLayoutRow("clock", ClockOrderCombo, ClockSceneShortcutBox, layout);
+        SetSceneLayoutRow("system", SystemOrderCombo, SystemSceneShortcutBox, layout);
+        SetSceneLayoutRow("deepseek", DeepSeekOrderCombo, DeepSeekSceneShortcutBox, layout);
+        SetSceneLayoutRow("codex", CodexOrderCombo, CodexSceneShortcutBox, layout);
+        SetSceneLayoutRow("maimemo", MaimemoOrderCombo, MaimemoSceneShortcutBox, layout);
+        SceneLayoutStatusText.Text = "保存设置后立即应用。";
+    }
+
+    private static void SetSceneLayoutRow(
+        string id,
+        System.Windows.Controls.ComboBox orderCombo,
+        TextBox shortcutBox,
+        SceneLayoutSettings layout)
+    {
+        var position = layout.Order.FindIndex(scene =>
+            string.Equals(scene, id, StringComparison.OrdinalIgnoreCase));
+        orderCombo.SelectedItem = position >= 0 ? position + 1 : 1;
+        shortcutBox.Text = layout.Shortcuts.TryGetValue(id, out var shortcut)
+            ? shortcut
+            : string.Empty;
+    }
+
+    private SceneLayoutSettings? BuildSceneLayout()
+    {
+        var rows = new[]
+        {
+            (Id: "clock", Combo: ClockOrderCombo, Box: ClockSceneShortcutBox),
+            (Id: "system", Combo: SystemOrderCombo, Box: SystemSceneShortcutBox),
+            (Id: "deepseek", Combo: DeepSeekOrderCombo, Box: DeepSeekSceneShortcutBox),
+            (Id: "codex", Combo: CodexOrderCombo, Box: CodexSceneShortcutBox),
+            (Id: "maimemo", Combo: MaimemoOrderCombo, Box: MaimemoSceneShortcutBox)
+        };
+
+        var positions = new HashSet<int>();
+        foreach (var row in rows)
+        {
+            if (row.Combo.SelectedItem is not int position || !positions.Add(position))
+            {
+                SceneLayoutStatusText.Text = "模块顺序必须互不重复，请重新选择。";
+                return null;
+            }
+        }
+
+        var shortcuts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var used = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows)
+        {
+            var text = row.Box.Text.Trim();
+            if (!ShortcutBinding.TryParse(row.Id, text, out var binding, out var error) ||
+                binding is null)
+            {
+                SceneLayoutStatusText.Text = $"场景快捷键无效：{error}";
+                return null;
+            }
+
+            if (used.TryGetValue(binding.Display, out var existing))
+            {
+                SceneLayoutStatusText.Text = $"场景快捷键重复：{binding.Display} 与 {existing}";
+                return null;
+            }
+
+            used[binding.Display] = row.Id;
+            shortcuts[row.Id] = binding.Display;
+        }
+
+        var order = rows
+            .OrderBy(row => (int)row.Combo.SelectedItem!)
+            .Select(row => row.Id)
+            .ToList();
+        return new SceneLayoutSettings(order, shortcuts);
     }
 
     private IntPtr ShortcutWndProc(
@@ -671,6 +776,12 @@ public partial class SettingsWindow : Window
 
     private async void OnSaveClick(object sender, RoutedEventArgs e)
     {
+        var sceneLayout = BuildSceneLayout();
+        if (sceneLayout is null)
+        {
+            return;
+        }
+
         var conflictMessage = ResolveShortcutConflicts();
         var shortcutSettings = new ShortcutSettings(
             RevealBox.Text.Trim(),
@@ -690,6 +801,8 @@ public partial class SettingsWindow : Window
 
         _shortcutStore.Save(shortcutSettings);
         _shortcutService.Suspend();
+        _sceneLayoutChanged(sceneLayout);
+        SceneLayoutStatusText.Text = "模块顺序与场景快捷键已应用。";
         ShortcutStatusText.Text = string.IsNullOrWhiteSpace(conflictMessage)
             ? "快捷键已保存。"
             : conflictMessage;

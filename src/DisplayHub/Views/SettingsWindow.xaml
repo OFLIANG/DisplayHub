@@ -204,8 +204,87 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="墨墨背单词">
+            <TabItem Header="模块">
                 <ScrollViewer VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Stretch">
+                    <StackPanel Margin="2,10,2,14">
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="模块顺序与场景快捷键" />
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,12"
+                                           Text="序号决定设备画面、托盘和网页中的模块顺序；快捷键为全局场景切换键。" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" FontSize="12" Foreground="#64748B" Text="模块" />
+                                    <TextBlock Grid.Column="1" FontSize="12" Foreground="#64748B" Text="顺序" />
+                                    <TextBlock Grid.Column="2" FontSize="12" Foreground="#64748B" Text="快捷键" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock VerticalAlignment="Center" Text="时钟 / 日期" />
+                                    <ComboBox x:Name="ClockOrderCombo" Grid.Column="1" Width="62" HorizontalAlignment="Left" />
+                                    <TextBox x:Name="ClockSceneShortcutBox" Grid.Column="2" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock VerticalAlignment="Center" Text="电脑状态" />
+                                    <ComboBox x:Name="SystemOrderCombo" Grid.Column="1" Width="62" HorizontalAlignment="Left" />
+                                    <TextBox x:Name="SystemSceneShortcutBox" Grid.Column="2" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock VerticalAlignment="Center" Text="DeepSeek 费用" />
+                                    <ComboBox x:Name="DeepSeekOrderCombo" Grid.Column="1" Width="62" HorizontalAlignment="Left" />
+                                    <TextBox x:Name="DeepSeekSceneShortcutBox" Grid.Column="2" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock VerticalAlignment="Center" Text="Codex 额度" />
+                                    <ComboBox x:Name="CodexOrderCombo" Grid.Column="1" Width="62" HorizontalAlignment="Left" />
+                                    <TextBox x:Name="CodexSceneShortcutBox" Grid.Column="2" />
+                                </Grid>
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="90" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock VerticalAlignment="Center" Text="墨墨背单词" />
+                                    <ComboBox x:Name="MaimemoOrderCombo" Grid.Column="1" Width="62" HorizontalAlignment="Left" />
+                                    <TextBox x:Name="MaimemoSceneShortcutBox" Grid.Column="2" />
+                                </Grid>
+                                <TextBlock x:Name="SceneLayoutStatusText" Style="{StaticResource Hint}" Margin="0,10,0,0"
+                                           Text="保存设置后立即应用；快捷键冲突时请调整。" />
+                                <Button Content="恢复默认顺序与快捷键" Click="OnResetSceneLayoutClick"
+                                        Margin="0,10,0,0" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="墨墨背单词">                <ScrollViewer VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled"
                               HorizontalContentAlignment="Stretch">
                     <StackPanel Margin="2,10,2,14">
@@ -398,6 +477,8 @@
                                     </StackPanel>
                                     <TextBlock x:Name="FlashStatusText" Style="{StaticResource Hint}" Margin="0,6,0,0"
                                                Text="把 ESP32-C3 插到 USB，选择 COM 口后烧录。" />
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                                               Text="烧录失败时，请前往 github.com/OFLIANG/DisplayHub 获取开源源码，按你的开发板引脚自行适配并编译。" />
                                     <TextBox x:Name="FlashLogText" Height="86" Margin="0,6,0,0" Padding="4"
                                              FontFamily="Consolas" FontSize="10" IsReadOnly="True"
                                              TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto"
@@ -424,7 +505,7 @@
         <Border Grid.Row="2" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,1,0,0">
             <Grid Margin="26,0">
                 <TextBlock VerticalAlignment="Center" Foreground="#64748B" FontSize="11"
-                           Text="DisplayHub 0.3.1  ·  模块化设备控制" />
+                           Text="DisplayHub 1.0.0  ·  模块化设备控制" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <Button Content="恢复默认" Click="OnResetDefaultsClick" Margin="0,0,8,0" />
                     <Button Content="测试连接" Click="OnTestClick" Margin="0,0,8,0" />

@@ -1,59 +1,98 @@
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
-using CodexBridge.Services;
+using CodexBridge.Scenes;
 
 namespace CodexBridge.Services;
 
 /// <summary>
-/// Global Ctrl+Alt+1..4 hotkeys. Uses a message-only window so it works while
-/// another application has focus.
+/// Registers the scene hotkeys from the current SceneCatalog order. The keys
+/// are fully configurable; scene 1 is not forced to Ctrl+Alt+1.
 /// </summary>
 public sealed class HotkeyService : IDisposable
 {
     private const int WmHotkey = 0x0312;
-    private const uint ModAlt = 0x0001;
-    private const uint ModControl = 0x0002;
 
     private readonly DiagnosticLogger _logger;
     private readonly HwndSource _source;
-    private readonly int[] _ids = new int[5];
+    private readonly Dictionary<int, string> _sceneByHotkey = new();
+    private int _nextId = 0x5100;
     private bool _disposed;
 
     public HotkeyService(DiagnosticLogger logger)
     {
         _logger = logger;
-
         var parameters = new HwndSourceParameters("DisplayHubHotkeys")
         {
             Width = 0,
             Height = 0,
             WindowStyle = 0,
-            ParentWindow = new IntPtr(-3) // HWND_MESSAGE
+            ParentWindow = new IntPtr(-3)
         };
         _source = new HwndSource(parameters);
         _source.AddHook(WndProc);
+        Reload(SceneCatalog.All);
+    }
 
-        for (var index = 0; index < _ids.Length; index++)
+    public event EventHandler<string>? Pressed;
+
+    public void Reload(IReadOnlyList<SceneDescriptor> scenes)
+    {
+        if (_disposed)
         {
-            var id = 0x5100 + index;
-            _ids[index] = id;
-            if (!RegisterHotKey(
-                    _source.Handle,
-                    id,
-                    ModControl | ModAlt,
-                    (uint)('1' + index)))
+            return;
+        }
+
+        if (!_source.Dispatcher.CheckAccess())
+        {
+            _source.Dispatcher.BeginInvoke(new Action(() => Reload(scenes)));
+            return;
+        }
+
+        foreach (var id in _sceneByHotkey.Keys)
+        {
+            UnregisterHotKey(_source.Handle, id);
+        }
+
+        _sceneByHotkey.Clear();
+        foreach (var scene in scenes)
+        {
+            if (!ShortcutBinding.TryParse(
+                    scene.Id,
+                    scene.Shortcut,
+                    out var binding,
+                    out var error) ||
+                binding is null)
             {
                 _logger.Error(
                     "hotkey_failed",
                     new Dictionary<string, string?>
                     {
-                        ["status"] = $"register_{index + 1}"
+                        ["status"] = scene.Id,
+                        ["errorCode"] = error
                     });
+                continue;
             }
+
+            var id = _nextId++;
+            if (!RegisterHotKey(
+                    _source.Handle,
+                    id,
+                    binding.Modifiers,
+                    binding.VirtualKey))
+            {
+                _logger.Error(
+                    "hotkey_failed",
+                    new Dictionary<string, string?>
+                    {
+                        ["status"] = scene.Id,
+                        ["errorCode"] = binding.Display
+                    });
+                continue;
+            }
+
+            _sceneByHotkey[id] = scene.Id;
         }
     }
-
-    public event EventHandler<int>? Pressed;
 
     private IntPtr WndProc(
         IntPtr hwnd,
@@ -62,15 +101,11 @@ public sealed class HotkeyService : IDisposable
         IntPtr lParam,
         ref bool handled)
     {
-        if (message == WmHotkey)
+        if (message == WmHotkey &&
+            _sceneByHotkey.TryGetValue(wParam.ToInt32(), out var sceneId))
         {
-            var id = wParam.ToInt32();
-            var index = Array.IndexOf(_ids, id);
-            if (index >= 0)
-            {
-                Pressed?.Invoke(this, index);
-                handled = true;
-            }
+            Pressed?.Invoke(this, sceneId);
+            handled = true;
         }
 
         return IntPtr.Zero;
@@ -84,14 +119,12 @@ public sealed class HotkeyService : IDisposable
         }
 
         _disposed = true;
-        foreach (var id in _ids)
+        foreach (var id in _sceneByHotkey.Keys)
         {
-            if (id != 0)
-            {
-                UnregisterHotKey(_source.Handle, id);
-            }
+            UnregisterHotKey(_source.Handle, id);
         }
 
+        _sceneByHotkey.Clear();
         _source.RemoveHook(WndProc);
         _source.Dispose();
     }

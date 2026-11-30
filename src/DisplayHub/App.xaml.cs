@@ -55,6 +55,7 @@ public partial class App : System.Windows.Application
     private HotkeyService? _hotkeys;
     private ShortcutSettingsStore? _shortcutStore;
     private ShortcutService? _shortcuts;
+    private SceneLayoutStore? _sceneLayoutStore;
     private WebControlServer? _web;
     private ModuleHost? _moduleHost;
     private MaimemoModule? _maimemoModule;
@@ -215,6 +216,9 @@ public partial class App : System.Windows.Application
             synchronizationContext: uiContext);
         _tray = new TrayIconService(new TrayIconRenderer());
         _deviceBridge = new HttpDeviceBridge(_settingsStore, _logger);
+        _sceneLayoutStore = new SceneLayoutStore();
+        SceneCatalog.Configure(SceneCatalog.FromLayout(_sceneLayoutStore.Load()));
+
         _bleBridge = new BleDeviceBridge(_settingsStore, _logger);
         _serialBridge = new SerialDeviceBridge(_logger);
 
@@ -535,12 +539,21 @@ public partial class App : System.Windows.Application
         _tray?.SetActiveScene(id);
     }
 
-    private void OnHotkeyPressed(object? sender, int index)
+    private void ApplySceneLayout(SceneLayoutSettings layout)
     {
-        if (index >= 0 && index < SceneCatalog.All.Count)
+        _sceneLayoutStore?.Save(layout);
+        SceneCatalog.Configure(SceneCatalog.FromLayout(layout));
+        _hotkeys?.Reload(SceneCatalog.All);
+        _tray?.SetScenes(SceneCatalog.All, _scenes?.ActiveId ?? "clock");
+        if (_scenePusher is not null)
         {
-            _scenes?.Activate(SceneCatalog.All[index].Id);
+            _ = _scenePusher.PushAllAsync(_lifetimeCancellation.Token);
         }
+    }
+
+    private void OnHotkeyPressed(object? sender, string sceneId)
+    {
+        _scenes?.Activate(sceneId);
     }
 
     private void OnActiveSceneChanged(object? sender, string id)
@@ -583,6 +596,8 @@ public partial class App : System.Windows.Application
                 _clock!,
                 _shortcutStore!,
                 _shortcuts!,
+                _sceneLayoutStore!,
+                ApplySceneLayout,
                 mute => _maimemoModule?.SetMuted(mute),
                 _lifetimeCancellation.Token);
         }
