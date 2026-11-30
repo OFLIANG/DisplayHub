@@ -124,10 +124,32 @@ public static class MaimemoCardRenderer
 
         using var brandFont = new Font("Microsoft YaHei UI", 16, FontStyle.Regular, GraphicsUnit.Pixel);
         using var progressFont = new Font("Consolas", 16, FontStyle.Regular, GraphicsUnit.Pixel);
-        using var wordFont = new Font("Microsoft YaHei UI", card.Word.Length > 12 ? 30 : 40, FontStyle.Bold, GraphicsUnit.Pixel);
         using var phoneticFont = new Font("Consolas", 20, FontStyle.Regular, GraphicsUnit.Pixel);
         using var bodyFont = new Font("Microsoft YaHei UI", 22, FontStyle.Regular, GraphicsUnit.Pixel);
         using var smallFont = new Font("Microsoft YaHei UI", 15, FontStyle.Regular, GraphicsUnit.Pixel);
+
+        Font? selectedWordFont = null;
+        var wordLines = new List<string>();
+        for (var size = card.Word.Length > 12 ? 34 : 40; size >= 20; size -= 2)
+        {
+            var candidate = new Font(
+                "Microsoft YaHei UI",
+                size,
+                FontStyle.Bold,
+                GraphicsUnit.Pixel);
+            var lines = WrapText(primaryGraphics, card.Word, candidate, width - 24).ToList();
+            if (lines.Count <= 2 || size <= 20)
+            {
+                selectedWordFont = candidate;
+                wordLines = lines;
+                break;
+            }
+
+            candidate.Dispose();
+        }
+
+        using var wordFont = selectedWordFont ??
+            new Font("Microsoft YaHei UI", 20, FontStyle.Bold, GraphicsUnit.Pixel);
 
         using var white = new SolidBrush(Color.White);
         using var dim = new SolidBrush(Color.FromArgb(225, 225, 225));
@@ -137,21 +159,37 @@ public static class MaimemoCardRenderer
         var progressSize = accentGraphics.MeasureString(card.Progress, progressFont);
         accentGraphics.DrawString(card.Progress, progressFont, white, width - progressSize.Width - 12, 5);
         accentGraphics.DrawLine(Pens.White, 12, 38, width - 12, 38);
-        accentGraphics.DrawLine(Pens.White, 24, 127, width - 24, 127);
 
-        // Primary layer: word and definition get the largest, cleanest type.
-        DrawCentered(primaryGraphics, card.Word, wordFont, white, 42);
-        DrawCentered(primaryGraphics, card.Phonetic, phoneticFont, dim, 96);
+        // Primary layer: wrap long words instead of clipping them off-screen.
+        var wordTop = 42f;
+        var wordLineHeight = wordFont.GetHeight() + 2;
+        for (var i = 0; i < wordLines.Count; i++)
+        {
+            DrawCentered(
+                primaryGraphics,
+                wordLines[i],
+                wordFont,
+                white,
+                wordTop + i * wordLineHeight);
+        }
 
+        var wordBlockHeight = wordLines.Count * wordLineHeight;
+        var phoneticY = wordTop + wordBlockHeight + 2;
+        var dividerY = phoneticY + 30;
+        DrawCentered(primaryGraphics, card.Phonetic, phoneticFont, dim, phoneticY);
+        accentGraphics.DrawLine(Pens.White, 24, dividerY, width - 24, dividerY);
+
+        var contentY = dividerY + 10;
         if (card.Phase == "answer" && !string.IsNullOrWhiteSpace(card.Definition))
         {
             var definition = string.Join(" ", card.Definition
                 .Split('\n', StringSplitOptions.RemoveEmptyEntries)
                 .Select(line => line.Trim()));
+            var maxLines = Math.Clamp((int)((240 - contentY - 8) / 32), 1, 3);
             var lines = WrapText(primaryGraphics, definition, bodyFont, width - 24)
-                .Take(3)
+                .Take(maxLines)
                 .ToArray();
-            var y = 138f;
+            var y = contentY;
             foreach (var line in lines)
             {
                 primaryGraphics.DrawString(line, bodyFont, white, 12, y);
@@ -160,8 +198,11 @@ public static class MaimemoCardRenderer
         }
         else
         {
-            DrawCentered(primaryGraphics, "请回忆单词发音和释义", bodyFont, white, 145);
-            DrawCentered(primaryGraphics, "短按 BOOT 查看释义", smallFont, dim, 193);
+            DrawCentered(primaryGraphics, "请回忆单词发音和释义", bodyFont, white, contentY);
+            if (contentY + 42 < 232)
+            {
+                DrawCentered(primaryGraphics, "短按 BOOT 查看释义", smallFont, dim, contentY + 42);
+            }
         }
 
         if (familiarBadge)
