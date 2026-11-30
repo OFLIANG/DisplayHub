@@ -1,4 +1,4 @@
-﻿using System.IO.Ports;
+using System.IO.Ports;
 using System.Text;
 using CodexBridge.Services;
 
@@ -87,6 +87,9 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
     public async Task<bool> PushImageAsync(
         byte[] mono,
         string phase,
+        string rating,
+        int dotX,
+        int dotY,
         uint sequence,
         CancellationToken cancellationToken)
     {
@@ -99,7 +102,8 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
 
         var header =
             $"{{\"v\":3,\"op\":\"image\",\"id\":\"maimemo\",\"len\":{expected}," +
-            $"\"chunk\":{chunkSize},\"seq\":{sequence},\"phase\":\"{phase}\"}}";
+            $"\"chunk\":{chunkSize},\"seq\":{sequence},\"phase\":\"{phase}\"," +
+            $"\"rating\":\"{rating}\",\"dx\":{dotX},\"dy\":{dotY}}}";
         if (!await PushJsonAsync(header, cancellationToken).ConfigureAwait(false))
         {
             return false;

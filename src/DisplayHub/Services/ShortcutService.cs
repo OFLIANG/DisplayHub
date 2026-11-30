@@ -225,7 +225,6 @@ public sealed class ShortcutService : IDisposable
 
     public IReadOnlyList<string> Apply(ShortcutSettings settings)
     {
-        UnregisterAll();
         var errors = new List<string>();
         var definitions = new[]
         {
@@ -238,7 +237,8 @@ public sealed class ShortcutService : IDisposable
             ("enter", "进入墨墨", settings.EnterMaimemo)
         };
 
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var parsed = new List<(ShortcutBinding Binding, string Label)>();
+        var used = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (action, label, text) in definitions)
         {
             if (!ShortcutBinding.TryParse(action, text, out var binding, out var error) ||
@@ -248,12 +248,28 @@ public sealed class ShortcutService : IDisposable
                 continue;
             }
 
-            if (!used.Add(binding.Display))
+            if (used.TryGetValue(binding.Display, out var existingLabel))
             {
-                errors.Add($"{label}：{binding.Display} 与其他快捷键重复");
+                errors.Add($"{label}：{binding.Display} 与「{existingLabel}」重复");
                 continue;
             }
 
+            used[binding.Display] = label;
+            parsed.Add((binding, label));
+        }
+
+        // Do not destroy the current working hotkeys when the edited form is
+        // invalid or has a duplicate. The user can correct the form and retry.
+        if (errors.Count > 0)
+        {
+            Errors = errors;
+            LogErrors(errors);
+            return errors;
+        }
+
+        UnregisterAll();
+        foreach (var (binding, label) in parsed)
+        {
             var id = _nextId++;
             if (!RegisterHotKey(
                     _source.Handle,
@@ -265,10 +281,16 @@ public sealed class ShortcutService : IDisposable
                 continue;
             }
 
-            _registered[id] = action;
+            _registered[id] = binding.Action;
         }
 
         Errors = errors;
+        LogErrors(errors);
+        return errors;
+    }
+
+    private void LogErrors(IReadOnlyList<string> errors)
+    {
         foreach (var error in errors)
         {
             _logger.Error("shortcut_failed", new Dictionary<string, string?>
@@ -276,8 +298,6 @@ public sealed class ShortcutService : IDisposable
                 ["status"] = error
             });
         }
-
-        return errors;
     }
 
     private IntPtr WndProc(

@@ -105,6 +105,9 @@ uint16_t studyImageExpected = 0;
 uint16_t studyImageReceived = 0;
 uint32_t studyImageSeq = 0;
 String studyPhase = "prompt";
+String studyRating = "";
+int studyDotX = 0;
+int studyDotY = 64;
 
 // Gradient LUT for progress bar (216 entries, #35C977 -> #18A65B)
 uint16_t gradientLut[216];
@@ -1149,6 +1152,13 @@ void drawStudyImage() {
   display.fillRoundRect(4, 4, 232, 232, 10, COLOR_CARD);
   display.drawBitmap(0, 0, studyImage, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_TEXT);
   display.drawBitmap(0, 0, studyImage + STUDY_MASK_BYTES, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_BLUE);
+  if (studyRating == "know") {
+    display.fillCircle(studyDotX, studyDotY, 6, COLOR_GREEN);
+  } else if (studyRating == "vague") {
+    display.fillCircle(studyDotX, studyDotY, 6, COLOR_AMBER);
+  } else if (studyRating == "forget") {
+    display.fillCircle(studyDotX, studyDotY, 6, COLOR_RED);
+  }
   clockInitialized = false;
   renderedSceneId = "maimemo";
 }
@@ -1260,6 +1270,9 @@ void applySceneJson(String body) {
     studyImageReceiving = true;
     studyImageSeq = doc["seq"] | 0;
     studyPhase = String((const char*)(doc["phase"] | "prompt"));
+    studyRating = String((const char*)(doc["rating"] | ""));
+    studyDotX = doc["dx"] | 0;
+    studyDotY = doc["dy"] | 64;
     SceneData* studyScene = ensureScene("maimemo");
     if (studyScene != nullptr) {
       studyScene->valid = true;

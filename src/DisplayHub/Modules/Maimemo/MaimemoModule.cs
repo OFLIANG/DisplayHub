@@ -19,8 +19,7 @@ public sealed class MaimemoModule : IDisplayModule
     private Task? _pollTask;
     private string _lastFingerprint = string.Empty;
     private string _currentWord = string.Empty;
-    private string _feedbackLabel = string.Empty;
-    private string _feedbackWord = string.Empty;
+    private string _rating = string.Empty;
     private uint _sequence;
     private bool _active;
     private bool _placeholderSent;
@@ -90,8 +89,6 @@ public sealed class MaimemoModule : IDisplayModule
 
         if (key == "previous")
         {
-            _feedbackWord = string.Empty;
-            _feedbackLabel = "上一词";
             await _web.PreviousWordAsync().ConfigureAwait(false);
             await Task.Delay(300, cancellationToken).ConfigureAwait(false);
             await SendCardAsync(cancellationToken).ConfigureAwait(false);
@@ -100,18 +97,7 @@ public sealed class MaimemoModule : IDisplayModule
 
         if (key is "know" or "vague" or "forget")
         {
-            _feedbackWord = _currentWord;
-            _feedbackLabel = key switch
-            {
-                "know" => "认识",
-                "vague" => "模糊",
-                _ => "忘记"
-            };
-        }
-        else if (key == "reveal")
-        {
-            _feedbackLabel = string.Empty;
-            _feedbackWord = string.Empty;
+            _rating = key;
         }
 
         await _web.PerformStudyActionAsync(key).ConfigureAwait(false);
@@ -184,7 +170,7 @@ public sealed class MaimemoModule : IDisplayModule
 
         _currentWord = card.Word;
         var fingerprint =
-            $"{card.Word}|{card.Phase}|{card.Progress}|{card.Definition}|{_feedbackLabel}|{_feedbackWord}";
+            $"{card.Word}|{card.Phase}|{card.Progress}|{card.Definition}|{_rating}";
         if (string.Equals(fingerprint, _lastFingerprint, StringComparison.Ordinal))
         {
             return;
@@ -198,11 +184,15 @@ public sealed class MaimemoModule : IDisplayModule
             _placeholderSent = true;
         }
 
-        var image = MaimemoCardRenderer.Render(card, _feedbackLabel, _feedbackWord);
+        var image = MaimemoCardRenderer.Render(card);
+        var dot = MaimemoCardRenderer.GetDotPosition(card.Word);
         var sequence = ++_sequence;
         var imageOk = await serial.PushImageAsync(
             image,
             card.Phase,
+            _rating,
+            dot.X,
+            dot.Y,
             sequence,
             cancellationToken).ConfigureAwait(false);
         var selectOk = await serial.PushJsonAsync(
