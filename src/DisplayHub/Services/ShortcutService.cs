@@ -278,8 +278,7 @@ public sealed class ShortcutService : IDisposable
             ("forget", "忘记", settings.Forget, false),
             ("familiar", "熟知", settings.Familiar, false),
             ("previous", "上一个单词", settings.Previous, false),
-            ("open", "打开网页后台", settings.EnterMaimemo, true),
-            ("close", "关闭网页后台", settings.Exit, true)
+            ("toggle", "打开/关闭网页后台", settings.EnterMaimemo, true)
         };
 
         var parsed = new List<(ShortcutBinding Binding, string Label, bool Global)>();

@@ -69,8 +69,12 @@ public sealed class ShortcutSettingsStore
                     settings = settings with { Familiar = ShortcutSettings.Default.Familiar };
                 }
 
-                if (!hasEnter || string.IsNullOrWhiteSpace(settings.EnterMaimemo))
+                if (!hasEnter ||
+                    string.IsNullOrWhiteSpace(settings.EnterMaimemo) ||
+                    string.Equals(settings.EnterMaimemo, "Ctrl+M", StringComparison.OrdinalIgnoreCase))
                 {
+                    // Ctrl+M is commonly claimed by other applications and
+                    // failed to register; use the safer default for the toggle.
                     settings = settings with { EnterMaimemo = ShortcutSettings.Default.EnterMaimemo };
                 }
 

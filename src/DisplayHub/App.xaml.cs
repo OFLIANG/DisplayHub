@@ -592,21 +592,14 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            // Opening/closing the hidden web background is a navigation
-            // command and is intentionally available from any scene.
-            if (string.Equals(action, "open", StringComparison.OrdinalIgnoreCase))
+            // One navigation shortcut toggles the hidden web background.
+            if (string.Equals(action, "toggle", StringComparison.OrdinalIgnoreCase))
             {
-                _scenes?.Activate("maimemo");
-                return;
-            }
-
-            if (string.Equals(action, "close", StringComparison.OrdinalIgnoreCase))
-            {
-                if (string.Equals(_scenes?.ActiveId, "maimemo", StringComparison.OrdinalIgnoreCase))
-                {
-                    _scenes?.Activate("clock");
-                }
-
+                var isMaimemo = string.Equals(
+                    _scenes?.ActiveId,
+                    "maimemo",
+                    StringComparison.OrdinalIgnoreCase);
+                _scenes?.Activate(isMaimemo ? "clock" : "maimemo");
                 return;
             }
 
