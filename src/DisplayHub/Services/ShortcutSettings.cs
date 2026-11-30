@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace CodexBridge.Services;
 
@@ -17,17 +18,17 @@ public sealed record ShortcutSettings(
     public ShortcutSettings Normalize()
     {
         return new ShortcutSettings(
-            Normalize(Reveal, Default.Reveal),
-            Normalize(Know, Default.Know),
-            Normalize(Vague, Default.Vague),
-            Normalize(Forget, Default.Forget),
-            Normalize(Exit, Default.Exit),
-            Normalize(EnterMaimemo, Default.EnterMaimemo),
-            Normalize(Previous, Default.Previous));
+            Normalize(Reveal),
+            Normalize(Know),
+            Normalize(Vague),
+            Normalize(Forget),
+            Normalize(Exit),
+            Normalize(EnterMaimemo),
+            Normalize(Previous));
     }
 
-    private static string Normalize(string? value, string fallback) =>
-        string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
+    private static string Normalize(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
 }
 
 public sealed class ShortcutSettingsStore
@@ -49,8 +50,17 @@ public sealed class ShortcutSettingsStore
             if (File.Exists(_path))
             {
                 var json = File.ReadAllText(_path);
-                return (JsonSerializer.Deserialize<ShortcutSettings>(json) ?? ShortcutSettings.Default)
-                    .Normalize();
+                var hasPrevious = JsonNode.Parse(json)?["Previous"] is not null;
+                var settings = (JsonSerializer.Deserialize<ShortcutSettings>(json) ??
+                                ShortcutSettings.Default).Normalize();
+                if (!hasPrevious)
+                {
+                    // Configs written before the previous-word shortcut existed
+                    // get the default once; later an explicit empty value is kept.
+                    settings = settings with { Previous = ShortcutSettings.Default.Previous };
+                }
+
+                return settings;
             }
         }
         catch

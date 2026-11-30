@@ -13,14 +13,17 @@ public partial class ShortcutSettingsWindow : Window
     private readonly ShortcutSettingsStore _store;
     private readonly ShortcutService _service;
     private System.Windows.Controls.TextBox? _captureBox;
+    private System.Windows.Controls.TextBox? _lastEditedBox;
     private HwndSource? _source;
     private bool _manualMode;
+    private bool _saved;
 
     public ShortcutSettingsWindow(ShortcutSettingsStore store, ShortcutService service)
     {
         _store = store;
         _service = service;
         InitializeComponent();
+        _service.Suspend();
         Loaded += OnLoaded;
         Closed += OnClosed;
     }
@@ -54,6 +57,11 @@ public partial class ShortcutSettingsWindow : Window
     {
         _source?.RemoveHook(WndProc);
         _source = null;
+        if (!_saved && !_service.IsDisposed)
+        {
+            // Cancelling restores the last saved set, not the unsaved edits.
+            _service.Apply(_store.Load());
+        }
     }
 
     private IntPtr WndProc(
@@ -75,6 +83,7 @@ public partial class ShortcutSettingsWindow : Window
         if (!string.IsNullOrWhiteSpace(text))
         {
             _captureBox.Text = text;
+            _lastEditedBox = _captureBox;
             StatusText.Text = $"已录制：{text}";
             handled = true;
         }
@@ -84,6 +93,7 @@ public partial class ShortcutSettingsWindow : Window
 
     private void OnShortcutGotFocus(object sender, RoutedEventArgs e)
     {
+        _lastEditedBox = sender as System.Windows.Controls.TextBox;
         if (_manualMode)
         {
             return;
@@ -134,6 +144,7 @@ public partial class ShortcutSettingsWindow : Window
         }
 
         _captureBox.Text = text;
+        _lastEditedBox = _captureBox;
         StatusText.Text = $"已录制：{text}";
         e.Handled = true;
     }
@@ -152,6 +163,7 @@ public partial class ShortcutSettingsWindow : Window
 
     private void OnSaveClick(object sender, RoutedEventArgs e)
     {
+        var conflictMessage = ResolveConflicts();
         var settings = new ShortcutSettings(
             RevealBox.Text.Trim(),
             KnowBox.Text.Trim(),
@@ -169,7 +181,76 @@ public partial class ShortcutSettingsWindow : Window
         }
 
         _store.Save(settings);
+        _saved = true;
+        if (!string.IsNullOrWhiteSpace(conflictMessage))
+        {
+            System.Windows.MessageBox.Show(
+                this,
+                conflictMessage,
+                "快捷键已移动",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+        }
+
         Close();
+    }
+
+    private string ResolveConflicts()
+    {
+        var entries = new[]
+        {
+            (Box: RevealBox, Label: "显示答案"),
+            (Box: KnowBox, Label: "认识"),
+            (Box: VagueBox, Label: "模糊"),
+            (Box: ForgetBox, Label: "忘记"),
+            (Box: PreviousBox, Label: "上一个单词"),
+            (Box: ExitBox, Label: "退出墨墨"),
+            (Box: EnterBox, Label: "进入墨墨")
+        };
+
+        var groups = new Dictionary<string, List<(System.Windows.Controls.TextBox Box, string Label)>>(
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            var text = entry.Box.Text.Trim();
+            if (string.IsNullOrWhiteSpace(text) ||
+                !ShortcutBinding.TryParse("check", text, out var binding, out _) ||
+                binding is null)
+            {
+                continue;
+            }
+
+            if (!groups.TryGetValue(binding.Display, out var group))
+            {
+                group = [];
+                groups[binding.Display] = group;
+            }
+
+            group.Add((entry.Box, entry.Label));
+        }
+
+        var messages = new List<string>();
+        foreach (var pair in groups.Where(pair => pair.Value.Count > 1))
+        {
+            var group = pair.Value;
+            var winner = _lastEditedBox is not null &&
+                         group.Any(item => ReferenceEquals(item.Box, _lastEditedBox))
+                ? group.First(item => ReferenceEquals(item.Box, _lastEditedBox))
+                : group[^1];
+
+            foreach (var item in group)
+            {
+                if (ReferenceEquals(item.Box, winner.Box))
+                {
+                    continue;
+                }
+
+                item.Box.Text = string.Empty;
+                messages.Add($"「{pair.Key}」已移到「{winner.Label}」，「{item.Label}」需要重新设置");
+            }
+        }
+
+        return string.Join("；", messages);
     }
 
     private void OnResetClick(object sender, RoutedEventArgs e)

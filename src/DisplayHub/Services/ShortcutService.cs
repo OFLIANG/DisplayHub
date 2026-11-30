@@ -222,6 +222,13 @@ public sealed class ShortcutService : IDisposable
 
     public event EventHandler<string>? ActionPressed;
     public IReadOnlyList<string> Errors { get; private set; } = Array.Empty<string>();
+    public bool IsDisposed => _disposed;
+
+    /// <summary>
+    /// Temporarily releases every shortcut while the settings window is open.
+    /// No study shortcut can reach the hardware until Apply runs again.
+    /// </summary>
+    public void Suspend() => UnregisterAll();
 
     public IReadOnlyList<string> Apply(ShortcutSettings settings)
     {
@@ -241,6 +248,11 @@ public sealed class ShortcutService : IDisposable
         var used = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (action, label, text) in definitions)
         {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                continue;
+            }
+
             if (!ShortcutBinding.TryParse(action, text, out var binding, out var error) ||
                 binding is null)
             {
