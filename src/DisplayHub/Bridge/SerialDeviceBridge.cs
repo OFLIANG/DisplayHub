@@ -1,4 +1,4 @@
-using System.IO.Ports;
+﻿using System.IO.Ports;
 using System.Text;
 using CodexBridge.Services;
 
@@ -90,7 +90,7 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
         uint sequence,
         CancellationToken cancellationToken)
     {
-        const int chunkSize = 128;
+        const int chunkSize = 512;
         const int expected = 240 * 240 * 2 / 8;
         if (mono.Length != expected)
         {
@@ -121,7 +121,7 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
 
             // The ESP32 parser needs time to drain each JSON line at 115200
             // baud; 10 ms was too aggressive and could drop image chunks.
-            await Task.Delay(24, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(6, cancellationToken).ConfigureAwait(false);
         }
 
         return true;
@@ -191,7 +191,7 @@ public sealed class SerialDeviceBridge : IAsyncDisposable
         SerialPort? port = null;
         try
         {
-            port = new SerialPort(portName, 115200, Parity.None, 8, StopBits.One)
+            port = new SerialPort(portName, 921600, Parity.None, 8, StopBits.One)
             {
                 DtrEnable = false,
                 RtsEnable = false,

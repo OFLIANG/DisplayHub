@@ -94,7 +94,7 @@ String lastClockP, lastClockM1, lastClockM2, lastClockM3, lastClockMode;
 // sent as a 240x240 1-bit bitmap. 7200 bytes = 30 bytes per row.
 #define STUDY_MASK_BYTES 7200
 #define STUDY_IMAGE_BYTES 14400
-#define STUDY_IMAGE_CHUNK 128
+#define STUDY_IMAGE_CHUNK 512
 static uint8_t studyImage[STUDY_IMAGE_BYTES];
 bool studyImageValid = false;
 uint16_t studyImageExpected = 0;
@@ -1211,7 +1211,7 @@ void drawActiveScene() {
 }
 
 void applySceneJson(String body) {
-  StaticJsonDocument<512> doc;
+  StaticJsonDocument<1200> doc;
   DeserializationError error = deserializeJson(doc, body);
   if (error) {
     Serial.print("Scene JSON parse failed: ");
@@ -1854,8 +1854,8 @@ void startConfigPortal(String reason) {
 }
 
 void setup() {
-  Serial.setRxBufferSize(4096);
-  Serial.begin(115200);
+  Serial.setRxBufferSize(8192);
+  Serial.begin(921600);
   delay(1000);
 
   Serial.println();

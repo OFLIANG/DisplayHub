@@ -86,7 +86,7 @@ public sealed class MaimemoModule : IDisplayModule
         }
 
         await _web.PerformStudyActionAsync(key).ConfigureAwait(false);
-        await Task.Delay(700, cancellationToken).ConfigureAwait(false);
+        await Task.Delay(300, cancellationToken).ConfigureAwait(false);
         await SendCardAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -96,7 +96,7 @@ public sealed class MaimemoModule : IDisplayModule
         {
             try
             {
-                await Task.Delay(1500, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
                 await SendCardAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
