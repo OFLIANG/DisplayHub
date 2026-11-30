@@ -1206,33 +1206,31 @@ int decodeBase64(const char* input, uint8_t* output, int maxLength) {
 }
 
 void drawAboutScene() {
-  uint16_t background = rgb565(8, 13, 24);
-  uint16_t card = rgb565(17, 28, 46);
-  uint16_t white = rgb565(255, 255, 255);
-  uint16_t dim = rgb565(148, 163, 184);
-  uint16_t accent = rgb565(94, 234, 212);
+  uint16_t background = 0x0000;
+  uint16_t card = rgb565(4, 12, 8);
+  uint16_t text = rgb565(134, 239, 172);
+  uint16_t dim = rgb565(34, 197, 94);
+  uint16_t accent = rgb565(56, 189, 248);
 
   display.fillScreen(background);
   display.fillRoundRect(4, 4, 232, 232, 10, card);
+  display.drawBitmap(45, 8, aboutLogo, ABOUT_LOGO_WIDTH, ABOUT_LOGO_HEIGHT, text);
 
-  display.drawBitmap(60, 14, aboutLogo, ABOUT_LOGO_WIDTH, ABOUT_LOGO_HEIGHT, white);
-
-  display.setTextColor(white);
+  display.setTextColor(text);
   display.setTextSize(2);
-  display.setCursor(60, 142);
+  display.setCursor(60, 160);
   display.print("LuminaGoGo");
 
   display.setTextColor(accent);
   display.setTextSize(1);
-  display.setCursor(66, 166);
+  display.setCursor(60, 180);
   display.print("Designed by LeongBro");
 
   display.setTextColor(dim);
-  display.setCursor(77, 182);
+  display.setCursor(75, 196);
   display.print("GitHub @OFLIANG");
 
-  display.setTextColor(dim);
-  display.setCursor(79, 204);
+  display.setCursor(75, 212);
   display.print("DisplayHub 1.0.0");
 
   clockInitialized = false;
