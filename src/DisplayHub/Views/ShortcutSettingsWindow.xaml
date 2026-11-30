@@ -148,11 +148,28 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock FontSize="14" FontWeight="SemiBold" Text="退出墨墨" />
-                    <TextBlock FontSize="11" Foreground="#64748B" Text="回到时钟" />
+                    <TextBlock FontSize="14" FontWeight="SemiBold" Text="打开网页后台" />
+                    <TextBlock FontSize="11" Foreground="#64748B" Text="启动墨墨 WebView2" />
+                </StackPanel>
+                <TextBox x:Name="EnterBox" Grid.Column="1"
+                         Height="38" Padding="12,7" Tag="open"
+                         IsReadOnly="True" Cursor="Hand" FontSize="14"
+                         Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
+                         VerticalContentAlignment="Center"
+                         GotFocus="OnShortcutGotFocus" />
+            </Grid>
+
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="120" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="14" FontWeight="SemiBold" Text="关闭网页后台" />
+                    <TextBlock FontSize="11" Foreground="#64748B" Text="停止 WebView2 并回到时钟" />
                 </StackPanel>
                 <TextBox x:Name="ExitBox" Grid.Column="1"
-                         Height="38" Padding="12,7" Tag="exit"
+                         Height="38" Padding="12,7" Tag="close"
                          IsReadOnly="True" Cursor="Hand" FontSize="14"
                          Background="White" BorderBrush="#D7E3DD" BorderThickness="1"
                          VerticalContentAlignment="Center"

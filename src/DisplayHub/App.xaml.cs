@@ -592,22 +592,28 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            // Study shortcuts belong to the Maimemo module only. They must not
-            // start the module or touch another scene while it is not active.
+            // Opening/closing the hidden web background is a navigation
+            // command and is intentionally available from any scene.
+            if (string.Equals(action, "open", StringComparison.OrdinalIgnoreCase))
+            {
+                _scenes?.Activate("maimemo");
+                return;
+            }
+
+            if (string.Equals(action, "close", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.Equals(_scenes?.ActiveId, "maimemo", StringComparison.OrdinalIgnoreCase))
+                {
+                    _scenes?.Activate("clock");
+                }
+
+                return;
+            }
+
+            // Study actions belong to the Maimemo module only.
             if (!string.Equals(_scenes?.ActiveId, "maimemo", StringComparison.OrdinalIgnoreCase))
             {
                 TryLogInfo("shortcut_ignored", action);
-                return;
-            }
-
-            if (string.Equals(action, "exit", StringComparison.OrdinalIgnoreCase))
-            {
-                _scenes?.Activate("clock");
-                return;
-            }
-
-            if (string.Equals(action, "enter", StringComparison.OrdinalIgnoreCase))
-            {
                 return;
             }
 

@@ -254,7 +254,9 @@ public sealed class ShortcutService : IDisposable
         }
         else
         {
-            UnregisterAll();
+            // Navigation shortcuts stay available, but all study shortcuts are
+            // removed as soon as the Maimemo scene is left.
+            Apply(_settings);
         }
     }
 
@@ -268,20 +270,21 @@ public sealed class ShortcutService : IDisposable
     {
         _settings = settings;
         var errors = new List<string>();
-        var definitions = new[]
+        var definitions = new (string Action, string Label, string Text, bool Global)[]
         {
-            ("reveal", "显示答案", settings.Reveal),
-            ("know", "认识", settings.Know),
-            ("vague", "模糊", settings.Vague),
-            ("forget", "忘记", settings.Forget),
-            ("familiar", "熟知", settings.Familiar),
-            ("previous", "上一个单词", settings.Previous),
-            ("exit", "退出墨墨", settings.Exit)
+            ("reveal", "显示答案", settings.Reveal, false),
+            ("know", "认识", settings.Know, false),
+            ("vague", "模糊", settings.Vague, false),
+            ("forget", "忘记", settings.Forget, false),
+            ("familiar", "熟知", settings.Familiar, false),
+            ("previous", "上一个单词", settings.Previous, false),
+            ("open", "打开网页后台", settings.EnterMaimemo, true),
+            ("close", "关闭网页后台", settings.Exit, true)
         };
 
-        var parsed = new List<(ShortcutBinding Binding, string Label)>();
+        var parsed = new List<(ShortcutBinding Binding, string Label, bool Global)>();
         var used = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var (action, label, text) in definitions)
+        foreach (var (action, label, text, global) in definitions)
         {
             if (string.IsNullOrWhiteSpace(text))
             {
@@ -302,7 +305,7 @@ public sealed class ShortcutService : IDisposable
             }
 
             used[binding.Display] = label;
-            parsed.Add((binding, label));
+            parsed.Add((binding, label, global));
         }
 
         // Do not destroy the current working hotkeys when the edited form is
@@ -314,15 +317,14 @@ public sealed class ShortcutService : IDisposable
             return errors;
         }
 
-        if (!_moduleActive)
-        {
-            Errors = Array.Empty<string>();
-            return Errors;
-        }
-
         UnregisterAll();
-        foreach (var (binding, label) in parsed)
+        foreach (var (binding, label, global) in parsed)
         {
+            if (!global && !_moduleActive)
+            {
+                continue;
+            }
+
             var id = _nextId++;
             if (!RegisterHotKey(
                     _source.Handle,

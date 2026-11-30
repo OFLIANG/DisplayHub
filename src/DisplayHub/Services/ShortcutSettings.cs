@@ -54,6 +54,7 @@ public sealed class ShortcutSettingsStore
                 var json = File.ReadAllText(_path);
                 var hasPrevious = JsonNode.Parse(json)?["Previous"] is not null;
                 var hasFamiliar = JsonNode.Parse(json)?["Familiar"] is not null;
+                var hasEnter = JsonNode.Parse(json)?["EnterMaimemo"] is not null;
                 var settings = (JsonSerializer.Deserialize<ShortcutSettings>(json) ??
                                 ShortcutSettings.Default).Normalize();
                 if (!hasPrevious)
@@ -66,6 +67,11 @@ public sealed class ShortcutSettingsStore
                 if (!hasFamiliar)
                 {
                     settings = settings with { Familiar = ShortcutSettings.Default.Familiar };
+                }
+
+                if (!hasEnter || string.IsNullOrWhiteSpace(settings.EnterMaimemo))
+                {
+                    settings = settings with { EnterMaimemo = ShortcutSettings.Default.EnterMaimemo };
                 }
 
                 return settings;
