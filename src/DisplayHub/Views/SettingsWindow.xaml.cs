@@ -180,8 +180,9 @@ public partial class SettingsWindow : Window
 
     private TransportMode SelectedTransport => TransportCombo.SelectedIndex switch
     {
-        1 => TransportMode.HttpOnly,
+        1 => TransportMode.SerialOnly,
         2 => TransportMode.BleOnly,
+        3 => TransportMode.HttpOnly,
         _ => TransportMode.HttpAndBle
     };
 
@@ -207,8 +208,9 @@ public partial class SettingsWindow : Window
         MaimemoMuteCheckBox.IsChecked = settings.MaimemoMuted;
         TransportCombo.SelectedIndex = settings.Transport switch
         {
-            TransportMode.HttpOnly => 1,
+            TransportMode.SerialOnly => 1,
             TransportMode.BleOnly => 2,
+            TransportMode.HttpOnly => 3,
             _ => 0
         };
     }
@@ -220,6 +222,14 @@ public partial class SettingsWindow : Window
 
         // Testing never persists settings: a half-edited form must not
         // overwrite the last working configuration.
+        if (transport == TransportMode.SerialOnly)
+        {
+            TestResultText.Text = _serialBridge.IsOpen
+                ? $"USB 串口已连接：{_serialBridge.PortName}"
+                : "USB 串口尚未连接";
+            return;
+        }
+
         if (transport == TransportMode.BleOnly)
         {
             TestResultText.Text = _bleBridge.State == BleConnectionState.Connected
@@ -285,6 +295,13 @@ public partial class SettingsWindow : Window
             await _coordinator.RefreshAsync(_applicationToken).ConfigureAwait(true);
             var current = _coordinator.CurrentState;
             var results = new List<string>();
+
+            if (transport == TransportMode.SerialOnly)
+            {
+                results.Add(_serialBridge.IsOpen
+                    ? $"USB 串口已连接：{_serialBridge.PortName}"
+                    : "USB 串口尚未连接");
+            }
 
             if (transport is TransportMode.BleOnly or TransportMode.HttpAndBle)
             {

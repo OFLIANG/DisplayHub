@@ -105,8 +105,9 @@ public sealed class DeviceSettingsStore
                 "analog" => "analog",
                 _ => "tech"
             };
+            var maimemoMuted = obj["maimemoMuted"]?.GetValue<bool>() ?? true;
 
-            return new DeviceSettings(ip, autoPush, transport, rotation, mirrorX, mirrorY, theme, clockMode);
+            return new DeviceSettings(ip, autoPush, transport, rotation, mirrorX, mirrorY, theme, clockMode, maimemoMuted);
         }
         catch (Exception exception)
         {

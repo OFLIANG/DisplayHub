@@ -226,7 +226,9 @@ public sealed class TrayIconService : IDisposable
             {
                 BleConnectionState.Connected => "设备：BLE 已连接",
                 BleConnectionState.Connecting => "设备：BLE 连接中",
-                BleConnectionState.Scanning => "设备：BLE 扫描中",
+                BleConnectionState.Scanning => "设备：等待 BLE 配对",
+                BleConnectionState.NotFound => "设备：等待设备",
+                BleConnectionState.Disconnected => "设备：BLE 未连接",
                 _ => "设备：未连接"
             };
         }

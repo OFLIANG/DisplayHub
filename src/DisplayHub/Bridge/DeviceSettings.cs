@@ -4,7 +4,8 @@ public enum TransportMode
 {
     HttpOnly,
     BleOnly,
-    HttpAndBle
+    HttpAndBle,
+    SerialOnly
 }
 
 public sealed record DeviceSettings(

@@ -286,19 +286,24 @@ public sealed class ScenePusher : IAsyncDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (_serial?.IsOpen == true &&
+            var transport = _settings.Current.Transport;
+            var serialAllowed = transport is TransportMode.HttpAndBle or TransportMode.SerialOnly;
+            var httpAllowed = transport is TransportMode.HttpAndBle or TransportMode.HttpOnly;
+            var bleAllowed = transport is TransportMode.HttpAndBle or TransportMode.BleOnly;
+
+            if (serialAllowed &&
+                _serial?.IsOpen == true &&
                 await _serial.PushJsonAsync(json, cancellationToken).ConfigureAwait(false))
             {
                 return;
             }
 
-            var transport = _settings.Current.Transport;
-            if (transport is TransportMode.HttpOnly or TransportMode.HttpAndBle)
+            if (httpAllowed)
             {
                 await _http.PushSceneAsync(json, cancellationToken).ConfigureAwait(false);
             }
 
-            if (transport is TransportMode.BleOnly or TransportMode.HttpAndBle)
+            if (bleAllowed)
             {
                 await _ble.PushJsonAsync(json, cancellationToken).ConfigureAwait(false);
 
