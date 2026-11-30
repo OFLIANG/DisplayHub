@@ -57,6 +57,7 @@ public partial class App : System.Windows.Application
     private ShortcutSettingsWindow? _shortcutWindow;
     private WebControlServer? _web;
     private ModuleHost? _moduleHost;
+    private MaimemoWebHost? _manualMaimemo;
     private bool _eventsWired;
     private bool _processHandlersWired;
     private MonitorStatus? _lastStatus;
@@ -163,6 +164,7 @@ public partial class App : System.Windows.Application
         TryCleanupStep(_lifetimeCancellation.Cancel);
 
         TryWaitFor(_web?.DisposeAsync().AsTask(), "shutdown_timeout");
+        TryWaitFor(_manualMaimemo?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryWaitFor(_moduleHost?.DisposeAsync().AsTask(), "shutdown_timeout");
         TryCleanupStep(() => _hotkeys?.Dispose());
         TryCleanupStep(() => _shortcuts?.Dispose());
@@ -304,6 +306,8 @@ public partial class App : System.Windows.Application
         }
         _tray!.RefreshRequested += OnRefreshRequested;
         _tray.WebRequested += OnWebRequested;
+        _tray.MaimemoBackgroundOpenRequested += OnMaimemoBackgroundOpen;
+        _tray.MaimemoBackgroundCloseRequested += OnMaimemoBackgroundClose;
         _tray.SettingsRequested += OnSettingsRequested;
         _tray.ShortcutsRequested += OnShortcutsRequested;
         _tray.ExitRequested += OnExitRequested;
@@ -346,6 +350,8 @@ public partial class App : System.Windows.Application
         {
             _tray.RefreshRequested -= OnRefreshRequested;
             _tray.WebRequested -= OnWebRequested;
+            _tray.MaimemoBackgroundOpenRequested -= OnMaimemoBackgroundOpen;
+            _tray.MaimemoBackgroundCloseRequested -= OnMaimemoBackgroundClose;
             _tray.SettingsRequested -= OnSettingsRequested;
             _tray.ShortcutsRequested -= OnShortcutsRequested;
             _tray.ExitRequested -= OnExitRequested;
@@ -462,6 +468,51 @@ public partial class App : System.Windows.Application
     }
 
     private void OnSceneSelected(object? sender, string id) => _scenes?.Activate(id);
+
+    private async void OnMaimemoBackgroundOpen(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (_manualMaimemo?.IsRunning == true)
+            {
+                return;
+            }
+
+            _manualMaimemo ??= new MaimemoWebHost(
+                _logger!,
+                "MaimemoWebView2Manual");
+            await _manualMaimemo.StartAsync(_lifetimeCancellation.Token)
+                .ConfigureAwait(true);
+            TryLogInfo("maimemo_manual_opened", "opened");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("maimemo_web_failed", exception);
+        }
+    }
+
+    private async void OnMaimemoBackgroundClose(object? sender, EventArgs e)
+    {
+        try
+        {
+            if (_manualMaimemo is null)
+            {
+                return;
+            }
+
+            await _manualMaimemo.StopAsync().ConfigureAwait(true);
+            await _manualMaimemo.DisposeAsync().ConfigureAwait(true);
+            _manualMaimemo = null;
+            TryLogInfo("maimemo_manual_closed", "closed");
+        }
+        catch (Exception exception)
+        {
+            TryLogFailure("maimemo_web_failed", exception);
+        }
+    }
 
     private async void OnWebRequested(object? sender, EventArgs e)
     {
@@ -592,17 +643,6 @@ public partial class App : System.Windows.Application
     {
         try
         {
-            // One navigation shortcut toggles the hidden web background.
-            if (string.Equals(action, "toggle", StringComparison.OrdinalIgnoreCase))
-            {
-                var isMaimemo = string.Equals(
-                    _scenes?.ActiveId,
-                    "maimemo",
-                    StringComparison.OrdinalIgnoreCase);
-                _scenes?.Activate(isMaimemo ? "clock" : "maimemo");
-                return;
-            }
-
             // Study actions belong to the Maimemo module only.
             if (!string.Equals(_scenes?.ActiveId, "maimemo", StringComparison.OrdinalIgnoreCase))
             {

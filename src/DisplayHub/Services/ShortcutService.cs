@@ -254,9 +254,7 @@ public sealed class ShortcutService : IDisposable
         }
         else
         {
-            // Navigation shortcuts stay available, but all study shortcuts are
-            // removed as soon as the Maimemo scene is left.
-            Apply(_settings);
+            UnregisterAll();
         }
     }
 
@@ -277,8 +275,7 @@ public sealed class ShortcutService : IDisposable
             ("vague", "模糊", settings.Vague, false),
             ("forget", "忘记", settings.Forget, false),
             ("familiar", "熟知", settings.Familiar, false),
-            ("previous", "上一个单词", settings.Previous, false),
-            ("toggle", "打开/关闭网页后台", settings.EnterMaimemo, true)
+            ("previous", "上一个单词", settings.Previous, false)
         };
 
         var parsed = new List<(ShortcutBinding Binding, string Label, bool Global)>();
@@ -314,6 +311,12 @@ public sealed class ShortcutService : IDisposable
             Errors = errors;
             LogErrors(errors);
             return errors;
+        }
+
+        if (!_moduleActive)
+        {
+            Errors = Array.Empty<string>();
+            return Errors;
         }
 
         UnregisterAll();

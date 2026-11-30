@@ -54,6 +54,8 @@ public sealed class DiagnosticLogger : IDisposable
         "maimemo_navigation",
         "maimemo_web_failed",
         "maimemo_web_stopped",
+        "maimemo_manual_opened",
+        "maimemo_manual_closed",
         "serial_debug",
         "module_failed",
         "shortcut_pressed",

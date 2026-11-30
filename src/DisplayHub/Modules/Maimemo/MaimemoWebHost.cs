@@ -29,13 +29,13 @@ public sealed class MaimemoWebHost : IAsyncDisposable
     private string _lastTitle = string.Empty;
     private bool _disposed;
 
-    public MaimemoWebHost(DiagnosticLogger logger)
+    public MaimemoWebHost(DiagnosticLogger logger, string profileName = "MaimemoWebView2")
     {
         _logger = logger;
         _userDataFolder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "DisplayHub",
-            "MaimemoWebView2");
+            profileName);
         _consentPath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "DisplayHub",

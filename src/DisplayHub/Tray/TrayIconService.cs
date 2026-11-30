@@ -18,6 +18,8 @@ public sealed class TrayIconService : IDisposable
     private readonly System.Windows.Forms.ToolStripMenuItem _webItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _settingsItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _shortcutItem;
+    private readonly System.Windows.Forms.ToolStripMenuItem _maimemoOpenItem;
+    private readonly System.Windows.Forms.ToolStripMenuItem _maimemoCloseItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _exitItem;
     private readonly Dictionary<string, System.Windows.Forms.ToolStripMenuItem> _sceneItems =
         new(StringComparer.OrdinalIgnoreCase);
@@ -42,6 +44,8 @@ public sealed class TrayIconService : IDisposable
         _sceneMenu = new System.Windows.Forms.ToolStripMenuItem("显示内容");
         _settingsItem = new System.Windows.Forms.ToolStripMenuItem("DisplayHub 设置");
         _shortcutItem = new System.Windows.Forms.ToolStripMenuItem("快捷键设置");
+        _maimemoOpenItem = new System.Windows.Forms.ToolStripMenuItem("打开墨墨网页后台");
+        _maimemoCloseItem = new System.Windows.Forms.ToolStripMenuItem("关闭墨墨网页后台");
         _exitItem = new System.Windows.Forms.ToolStripMenuItem("退出");
         _menu = new System.Windows.Forms.ContextMenuStrip();
         _menu.Items.AddRange([
@@ -50,6 +54,8 @@ public sealed class TrayIconService : IDisposable
             new System.Windows.Forms.ToolStripSeparator(),
             _refreshItem,
             _webItem,
+            _maimemoOpenItem,
+            _maimemoCloseItem,
             _shortcutItem,
             _settingsItem,
             new System.Windows.Forms.ToolStripSeparator(),
@@ -62,6 +68,8 @@ public sealed class TrayIconService : IDisposable
 
         _refreshItem.Click += OnRefresh;
         _webItem.Click += OnWeb;
+        _maimemoOpenItem.Click += OnMaimemoOpen;
+        _maimemoCloseItem.Click += OnMaimemoClose;
         _shortcutItem.Click += OnShortcuts;
         _settingsItem.Click += OnSettings;
         _exitItem.Click += OnExit;
@@ -71,6 +79,8 @@ public sealed class TrayIconService : IDisposable
 
     public event EventHandler? RefreshRequested;
     public event EventHandler? WebRequested;
+    public event EventHandler? MaimemoBackgroundOpenRequested;
+    public event EventHandler? MaimemoBackgroundCloseRequested;
     public event EventHandler? ShortcutsRequested;
     public event EventHandler? SettingsRequested;
     public event EventHandler? ExitRequested;
@@ -165,6 +175,8 @@ public sealed class TrayIconService : IDisposable
         _sceneItems.Clear();
         _refreshItem.Click -= OnRefresh;
         _webItem.Click -= OnWeb;
+        _maimemoOpenItem.Click -= OnMaimemoOpen;
+        _maimemoCloseItem.Click -= OnMaimemoClose;
         _shortcutItem.Click -= OnShortcuts;
         _settingsItem.Click -= OnSettings;
         _exitItem.Click -= OnExit;
@@ -290,6 +302,22 @@ public sealed class TrayIconService : IDisposable
         if (_commandsEnabled && !_disposed)
         {
             SettingsRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void OnMaimemoOpen(object? sender, EventArgs e)
+    {
+        if (_commandsEnabled && !_disposed)
+        {
+            MaimemoBackgroundOpenRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    private void OnMaimemoClose(object? sender, EventArgs e)
+    {
+        if (_commandsEnabled && !_disposed)
+        {
+            MaimemoBackgroundCloseRequested?.Invoke(this, EventArgs.Empty);
         }
     }
 
