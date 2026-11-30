@@ -501,25 +501,21 @@ public sealed class MaimemoWebHost : IAsyncDisposable
             return await core.ExecuteScriptAsync(script);
         });
 
-    public Task PressFamiliarAsync() => InvokeAsync(async () =>
+    public async Task PressFamiliarAsync()
     {
-        if (_webView?.CoreWebView2 is not { } core)
-        {
-            return;
-        }
-
-        const string down =
-            "{\"type\":\"keyDown\",\"key\":\"4\",\"code\":\"Digit4\"," +
-            "\"windowsVirtualKeyCode\":52,\"nativeVirtualKeyCode\":52," +
-            "\"text\":\"4\",\"unmodifiedText\":\"4\"}";
-        const string up =
-            "{\"type\":\"keyUp\",\"key\":\"4\",\"code\":\"Digit4\"," +
-            "\"windowsVirtualKeyCode\":52,\"nativeVirtualKeyCode\":52}";
-        await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", down)
-            .ConfigureAwait(true);
-        await core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", up)
-            .ConfigureAwait(true);
-    });
+        await ExecuteScriptAsync("""
+            (() => {
+              const buttons = document.querySelectorAll('.rev-shortcut');
+              for (const button of buttons) {
+                if (button.id !== 'rev-top-menu') {
+                  button.click();
+                  return 'clicked';
+                }
+              }
+              return 'noop';
+            })()
+            """).ConfigureAwait(false);
+    }
 
     public async Task<bool> TryPreviousWordAsync()
     {
