@@ -106,12 +106,24 @@ public sealed class MaimemoModule : IDisplayModule
 
         if (key == "previous")
         {
-            await _web.PreviousWordAsync().ConfigureAwait(false);
-            await Task.Delay(300, cancellationToken).ConfigureAwait(false);
-            _dotRating = _sessionRatingDate.Date == DateTime.Today
-                ? _sessionRating
-                : string.Empty;
-            _dotWord = _sessionRatedWord;
+            var moved = await _web.TryPreviousWordAsync().ConfigureAwait(false);
+            if (moved)
+            {
+                await Task.Delay(300, cancellationToken).ConfigureAwait(false);
+                // A returned word should be shown with its definition expanded.
+                await _web.PerformStudyActionAsync("reveal").ConfigureAwait(false);
+                await Task.Delay(220, cancellationToken).ConfigureAwait(false);
+                _dotRating = _sessionRatingDate.Date == DateTime.Today
+                    ? _sessionRating
+                    : string.Empty;
+                _dotWord = _sessionRatedWord;
+            }
+            else
+            {
+                _dotRating = string.Empty;
+                _dotWord = string.Empty;
+            }
+
             await SendCardAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
